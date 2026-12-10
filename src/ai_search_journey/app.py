@@ -66,6 +66,14 @@ DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY = (
 DEFAULT_PRIMARY_CARE_QUERY = DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY
 DEFAULT_BALTIMORE_QUERY = DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY
 
+DEFAULT_BEACON_COFFEE_QUERY = (
+    "Find the best quiet coffee shop near Beacon, NY for six people, "
+    "with Wi\u2011Fi and group seating, open after 8 PM. "
+    "Compare the top three and recommend one."
+)
+DEFAULT_HUDSON_VALLEY_QUERY = DEFAULT_BEACON_COFFEE_QUERY
+DEFAULT_BEACON_QUERY = DEFAULT_BEACON_COFFEE_QUERY
+
 
 _endpoints_logged: bool = False
 
@@ -111,6 +119,7 @@ def render_app() -> None:
                 "Pediatric Dentist @ UH",
                 "Cajun / Crawfish @ Xavier",
                 "Primary Care @ Johns Hopkins Baltimore",
+                "Coffee Shop @ Beacon, NY (Hudson Valley Demo)",
                 "Custom",
             ],
             index=0,
@@ -125,6 +134,8 @@ def render_app() -> None:
         default_val = DEFAULT_XAVIER_QUERY
     elif preset == "Primary Care @ Johns Hopkins Baltimore":
         default_val = DEFAULT_PRIMARY_CARE_QUERY
+    elif preset == "Coffee Shop @ Beacon, NY (Hudson Valley Demo)":
+        default_val = DEFAULT_BEACON_COFFEE_QUERY
     elif preset == "Custom":
         default_val = ""
 
