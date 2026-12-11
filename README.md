@@ -105,49 +105,29 @@ User Intent ──▶ Query Fan-Out ──▶ Multi-Source Retrieval ──▶ G
 
 ---
 
-## 2. Demo
+## 2. Visual Walkthrough & Architecture
 
-The Journey Inspector makes the complete AI search journey visible across dedicated operational stages: **Search to Decision [V1]**, **Journey Analysis [V2]**, **AI Visibility [V3]**, and **AI Visibility Agent [V4]**.
+The Journey Inspector makes the complete AI search journey visible across dedicated operational stages: **Search to Decision [V1]**, **Journey Analysis [V2]**, **AI Visibility [V3]**, **AI Visibility Agent [V4]**, and **Observability [V5]**.
 
 > **Important Scope & Architecture Note:**
-> - **Local & Public Demos use Session Only (In-Memory):** In-memory storage is the default mode for local development, Streamlit exploration, and public demos without cloud database setup.
-> - **Optional BigQuery History:** Persistent historical analysis, cross-run analytics, and multi-journey brand tracking can be enabled separately by configuring Google Cloud BigQuery.
+> - **Local & Public Demos:** Run locally with zero external cloud dependencies (in-memory session mode or persistent local SQLite history in `.data/visibility_history.db`).
+> - **Optional BigQuery History:** Persistent cloud analytics and cross-run brand tracking can be enabled separately by configuring Google Cloud BigQuery.
 > - **Educational Reference Implementation:** This open-source lab teaches observable, multi-step search-agent design patterns (retrieval provenance, deterministic constraint evaluation, explainable ranking, and visibility analytics). It **does not** recreate proprietary Google Search backend systems, Google AI Overviews, or Google AI Mode.
 
-### Stage 1: Search to Decision [V1]
-*End-to-end user journey showing intent extraction, query fan-out, multi-source retrieval, constraint verification, static map preview, and grounded recommendations.*
+### Grounded Local-Search Architecture
+*End-to-end flow combining Gemini intent extraction, dynamic query fan-out, Google Places API (New), Google Search Grounding, deterministic constraint scoring, and grounded top-3 synthesis.*
 
-![Search to Decision V1](assets/screenshots/v1-search-to-decision.png)
+![Grounded Local-Search Architecture showing Gemini intent extraction, query fan-out across Google Places and Google Search Grounding, deterministic ranking, and top-3 recommendations](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/architecture-overview.png)
 
-### Stage 2: Journey Analysis [V2]
-*Deep-dive analysis tracking candidate retrieval provenance, transparent score breakdowns (hard points, preferences, proximity, quality), and deterministic rank movement ($\Delta$).*
+### Streamlit Search Journey Inspector UI [V1–V5]
+*Interactive search journey workspace visualizing intent extraction, static map markers (A, B, C), deterministic candidate scores, verified vs. unverified constraints, and grounded final recommendations.*
 
-![Journey Analysis V2](assets/screenshots/v2-journey-analysis.png)
+![Streamlit Search Journey Inspector UI displaying static map preview, ranked top-3 coffee shop candidates with scores and provenance, and grounded final answer](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/streamlit-search-journey-ui.png)
 
-### Stage 3: AI Visibility [V3] — Configuration
-*Target brand configuration with optional domain/alias matching, candidate competitor selection, and custom competitor additions.*
+### Google ADK & MCP Conversational Agent UI [V4]
+*Read-only conversational intelligence powered by Google ADK and Model Context Protocol (MCP) tools over persisted local SQLite or BigQuery visibility history.*
 
-![AI Visibility V3 Configuration](assets/screenshots/v3-visibility-configuration.png)
-
-### Stage 3: AI Visibility [V3] — Results & Share of Voice
-*Multi-metric visibility dashboard reporting Brand Presence, Narrative Mention Rate, Recommendation Rate, Owned Citation Rate, and Share of Voice (SOV) against competitors.*
-
-![AI Visibility V3 Results](assets/screenshots/v3-visibility-results.png)
-
-### Stage 3: AI Visibility [V3] — Interactive Dashboard
-*V3 AI Visibility — configure a target and competitors, run an analysis, and persist optional BigQuery history.*
-
-![V3 AI Visibility GUI](assets/screenshots/v3_visibility_gui.png)
-
-### Stage 4: AI Visibility Agent [V4] — Console Interface
-*V4 AI Visibility Agent — read-only conversational interface grounded in persisted BigQuery visibility history.*
-
-![V4 AI Visibility Agent UI](assets/screenshots/v4_ai_visibility_agent_ui.png)
-
-### Stage 4: AI Visibility Agent [V4] — Grounded Analysis
-*V4 grounded analysis — Gemini uses Google ADK and MCP read-only tools to compare brands, citations, fan-out gaps, and available history.*
-
-![V4 AI Visibility Agent Grounded Analysis](assets/screenshots/v4_ai_visibility_agent.png)
+![AI Visibility Agent V4 console powered by Google ADK and MCP read-only analytics tools](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/adk-visibility-agent-ui.png)
 
 ---
 
@@ -566,9 +546,6 @@ The **Observability [V5]** tab provides deep runtime inspection directly within 
 - **Span Execution Trace:** Hierarchical tree with microsecond timing, status badges, sanitized attributes, and error capture.
 - **AgentOps Navigation:** Direct action buttons to open the local Grafana Dashboard and Tempo Explore.
 
-![V5 OpenTelemetry Observability](assets/screenshots/v5_ai_visibility_opentelemetry.png)
-*Figure: In-app Observability [V5] tab showing OpenTelemetry execution timeline, span hierarchy, and status metrics.*
-
 #### 2. Grafana AgentOps Dashboard & Metrics
 
 The provisioned Grafana dashboard (`AI Search Journey — Observability Overview`) correlates metrics, throughput, latency, and distributed traces:
@@ -577,7 +554,7 @@ The provisioned Grafana dashboard (`AI Search Journey — Observability Overview
 - **Average Duration by Stage:** Moving latency averages calculated from duration sums and counts.
 - **V4 AgentOps Trace Table:** Dedicated TraceQL panel filtered to `workflow.stage = v4` with deep links into Tempo waterfalls.
 
-![V5 Grafana AgentOps Observability](assets/screenshots/v5_ai_visibility_grafana_observability.png)
+![Grafana AgentOps Observability Dashboard showing V1, V3, and V4 execution volumes, Prometheus stage throughput and latency charts, and Tempo TraceQL traces](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/grafana-observability-dashboard.png)
 *Figure: Auto-provisioned Grafana AgentOps dashboard correlating Prometheus metrics, stage throughput, and Tempo traces.*
 
 #### 3. V4 AgentOps Trace Hierarchy
@@ -641,7 +618,7 @@ OTEL_METRICS_ENABLED=true
 GRAFANA_URL="http://localhost:3000"
 ```
 
-For complete architectural details, configuration files, and troubleshooting, see the [Bonus-B Dockerized Observability Guide](docs/bonus-b-dockerized-observability.md).
+For complete architectural details, configuration files, and troubleshooting, see the [Bonus-B Dockerized Observability Guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/docs/bonus-b-dockerized-observability.md).
 
 ---
 
@@ -833,7 +810,7 @@ Removes the Cloud Run service and Artifact Registry container images while prese
 
 Contributions, feedback, and experiment ideas are welcome!
 
-Please refer to the complete [Contributing Guide](CONTRIBUTING.md) for step-by-step instructions on:
+Please refer to the complete [Contributing Guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/CONTRIBUTING.md) for step-by-step instructions on:
 - Prerequisites and environment setup
 - Running the Streamlit Journey Inspector and CLI demos locally
 - Running tests (`pytest`), linter (`ruff`), and static type checks (`mypy`)
@@ -867,23 +844,12 @@ Contributions are welcome. Contributors are recognized through merged pull reque
 - [Harsh Jangid](https://github.com/harshjangid1015) — OpenTelemetry and observability (V5)
 
 See the full contributor history on [GitHub](https://github.com/hastimal/ai-search-journey-lab/graphs/contributors).
----
-
-## 21. Appendix: Full Journey Analysis Trace
-
-<details>
-<summary><strong>🔍 Click to expand full-page Journey Analysis [V2] deep-dive trace</strong></summary>
-<br>
-
-![Journey Analysis Full Deep-Dive](assets/screenshots/v2-journey-analysis-full.png)
-
-</details>
 
 ---
 
-## 22. License
+## 21. License
 
-This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
+This project is licensed under the Apache License 2.0. See [LICENSE](https://github.com/hastimal/ai-search-journey-lab/blob/main/LICENSE) for details.
 
 ---
 

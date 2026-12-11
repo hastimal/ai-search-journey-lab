@@ -52,7 +52,7 @@ from ai_search_journey.static_map import (
     redact_api_key_in_url,
 )
 
-__version__ = "2.0.0"
+__version__ = "2.0.1"
 
 __all__ = [
     "IntentType",

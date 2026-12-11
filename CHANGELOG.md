@@ -4,6 +4,13 @@ All notable changes to **AI Search Journey Lab** (`ai-search-journey-lab`) are d
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.1] — PyPI README Image Rendering Fix (2026-12-10)
+
+### Fixed
+- **PyPI Project Description Images & Links:**
+  - Added a curated, lightweight set of screenshots and architecture visuals under `docs/images/` (`architecture-overview.png`, `streamlit-search-journey-ui.png`, `grafana-observability-dashboard.png`, and `adk-visibility-agent-ui.png`).
+  - Replaced all relative `README.md` image and documentation paths with absolute HTTPS GitHub raw/blob URLs and descriptive alt text so images and links render cleanly on both GitHub and PyPI.
+
 ## [2.0.0] — Initial PyPI Release (2026-12-10)
 
 ### Added

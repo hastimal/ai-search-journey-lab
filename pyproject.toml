@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-search-journey-lab"
-version = "2.0.0"
+version = "2.0.1"
 description = "Educational and inspectable AI-search workflow lab using Gemini, Google Search Grounding, Google Maps, ADK, MCP, and OpenTelemetry"
 readme = "README.md"
 requires-python = ">=3.12"
