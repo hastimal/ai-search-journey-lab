@@ -3,7 +3,7 @@
 [![PyPI version](https://img.shields.io/pypi/v/ai-search-journey-lab?color=blue&label=PyPI)](https://pypi.org/project/ai-search-journey-lab/)
 [![Python 3.12+](https://img.shields.io/pypi/pyversions/ai-search-journey-lab)](https://pypi.org/project/ai-search-journey-lab/)
 [![CI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml)
-[![Publish to PyPI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/publish-pypi.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/publish-pypi.yml)
+[![Publish to PyPI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/workflow.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/workflow.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](https://github.com/hastimal/ai-search-journey-lab/blob/main/LICENSE)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-hastimal%2Fai--search--journey--lab-181717?logo=github)](https://github.com/hastimal/ai-search-journey-lab)
 

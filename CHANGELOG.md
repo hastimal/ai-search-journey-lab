@@ -21,7 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - Added optional selectable preset `Coffee Shop @ Beacon, NY (Hudson Valley Demo)` while keeping `Coffee Shop @ Geekdom` as the unchanged default query.
 - **CI/CD & OIDC PyPI Trusted Publishing:**
   - `.github/workflows/ci.yml` for Ruff linting, strict `mypy` type checking, `pytest`, wheel/sdist build, `twine check --strict`, archive secret/file audit, and clean-virtualenv CLI smoke tests.
-  - `.github/workflows/publish-pypi.yml` for tag-triggered (`v*.*.*`) PyPI releases using keyless OIDC Trusted Publishing (`pypa/gh-action-pypi-publish@release/v1`) with PEP 740 build attestations and zero stored PyPI API tokens.
+  - `.github/workflows/workflow.yml` for tag-triggered (`v*.*.*`) PyPI releases using keyless OIDC Trusted Publishing (`pypa/gh-action-pypi-publish@release/v1`) with PEP 740 build attestations and zero stored PyPI API tokens.
 - **Capabilities Included in `2.0.0`:**
   - **V1 Search to Decision:** Structured intent extraction, dynamic query fan-out, Google Places API (New) retrieval, Gemini + Google Search Grounding, candidate deduplication, multi-source evidence aggregation, deterministic constraint evaluation (`SUPPORTED` / `UNKNOWN` / `NOT_SATISFIED`), explainable scoring, static map preview, and grounded final recommendations.
   - **V2 Journey Analysis:** Candidate retrieval provenance, additive score breakdowns, and rank movement ($\Delta$) explanations.
