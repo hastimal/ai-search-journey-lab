@@ -1,21 +1,52 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-search-journey-lab"
 version = "2.0.0"
-description = "Educational and inspectable AI-search workflow demo using Gemini, Google Search, and Maps"
+description = "Educational and inspectable AI-search workflow lab using Gemini, Google Search Grounding, Google Maps, ADK, MCP, and OpenTelemetry"
 readme = "README.md"
 requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [
     { name = "Hastimal Jangid" }
 ]
+keywords = [
+    "ai-search",
+    "gemini",
+    "google-adk",
+    "google-maps",
+    "google-search-grounding",
+    "mcp",
+    "opentelemetry",
+    "rag",
+    "search-journey",
+    "streamlit",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Typing :: Typed",
+]
 dependencies = [
-    "google-genai>=0.1.0",
-    "pillow>=10.0.0",
+    "google-adk>=2.9.0",
+    "google-genai>=1.0.0",
+    "httpx>=0.27.0",
+    "mcp>=2.2.0",
     "opentelemetry-api>=1.24.0",
     "opentelemetry-sdk>=1.24.0",
+    "pillow>=10.0.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.2.0",
     "python-dotenv>=1.0.0",
@@ -25,10 +56,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
+    "build>=1.2.0",
+    "mypy>=1.10.0",
     "pytest>=8.0.0",
     "pytest-asyncio>=0.23.0",
     "ruff>=0.4.0",
-    "mypy>=1.10.0",
+    "twine>=5.1.0",
     "types-requests>=2.31.0",
 ]
 bigquery = [
@@ -39,8 +72,25 @@ v4-agent = [
     "mcp>=2.2.0",
 ]
 
+[project.scripts]
+ai-search-journey-lab = "ai_search_journey.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/hastimal/ai-search-journey-lab"
+Repository = "https://github.com/hastimal/ai-search-journey-lab"
+Documentation = "https://github.com/hastimal/ai-search-journey-lab#readme"
+Issues = "https://github.com/hastimal/ai-search-journey-lab/issues"
+Changelog = "https://github.com/hastimal/ai-search-journey-lab/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+include-package-data = false
+
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["ai_search_journey*"]
+
+[tool.setuptools.package-data]
+ai_search_journey = ["py.typed", "assets/*"]
 
 [tool.ruff]
 line-length = 100

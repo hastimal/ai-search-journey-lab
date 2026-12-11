@@ -1,6 +1,70 @@
 # AI Search Journey Lab
 
-> A transparent reference implementation for understanding how an AI-powered search journey can move from user intent → query fan-out → retrieval → grounding → evidence → deterministic constraint evaluation → ranking → grounded recommendations.
+[![PyPI version](https://img.shields.io/pypi/v/ai-search-journey-lab?color=blue&label=PyPI)](https://pypi.org/project/ai-search-journey-lab/)
+[![Python 3.12+](https://img.shields.io/pypi/pyversions/ai-search-journey-lab)](https://pypi.org/project/ai-search-journey-lab/)
+[![CI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml)
+[![Publish to PyPI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/publish-pypi.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/publish-pypi.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](https://github.com/hastimal/ai-search-journey-lab/blob/main/LICENSE)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-hastimal%2Fai--search--journey--lab-181717?logo=github)](https://github.com/hastimal/ai-search-journey-lab)
+
+> A transparent, observable reference implementation for understanding how an AI-powered search journey moves from **user intent → query fan-out → multi-source retrieval → web grounding → evidence aggregation → deterministic constraint evaluation → explainable ranking → grounded recommendations**, with **AI Visibility analytics (V3/V4)**, **Google ADK + MCP**, and **OpenTelemetry / AgentOps observability (V5)**.
+
+---
+
+## Quick Start (`pip install` / `uvx`)
+
+### Prerequisites
+- **Python 3.12+**
+- **API Keys** (exported in your shell or placed in a local `.env` file):
+  - `GEMINI_API_KEY` — Gemini API key (Google AI Studio / Google GenAI)
+  - `GOOGLE_MAPS_API_KEY` — Google Maps Platform key with **Places API (New)** and **Maps Static API** enabled
+- **Docker & Docker Compose** *(optional)* — only needed if you want to run the local Grafana, Prometheus, and Tempo observability stack alongside in-memory OpenTelemetry.
+
+### 1. Install or Run Instantly from PyPI
+
+```bash
+# Install into a virtual environment
+pip install ai-search-journey-lab
+
+# Optional BigQuery cloud-history support
+pip install "ai-search-journey-lab[bigquery]"
+```
+
+Configure your API keys:
+
+```bash
+export GEMINI_API_KEY="your_gemini_api_key"
+export GOOGLE_MAPS_API_KEY="your_google_maps_api_key"
+```
+
+Launch with the installed CLI (or directly via `uvx` with zero global install):
+
+```bash
+# Print all local commands and service URLs
+ai-search-journey-lab info
+# or with uvx:
+uvx ai-search-journey-lab info
+
+# Launch the Streamlit Search Journey Inspector UI (http://localhost:8502)
+ai-search-journey-lab ui
+# or with uvx:
+uvx ai-search-journey-lab ui
+
+# Launch the interactive Google ADK Web UI (http://127.0.0.1:8000)
+ai-search-journey-lab adk-web
+```
+
+### 2. Local Service URLs
+
+| Service | Local URL | How to Start / Notes |
+| :--- | :--- | :--- |
+| **Streamlit Journey Inspector (V1–V5)** | http://localhost:8502 | `ai-search-journey-lab ui` (or `python scripts/run_app_locally.py`) |
+| **Google ADK Web UI (`root_agent`)** | http://127.0.0.1:8000 | `ai-search-journey-lab adk-web` (or `uv run adk web .`) |
+| **Grafana UI** | http://localhost:3000 | `docker compose -f docker-compose.observability.yml up -d` |
+| **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps overview |
+| **Grafana Tempo Explore** | http://localhost:3000/explore | Distributed OpenTelemetry trace waterfalls |
+| **Prometheus UI** | http://localhost:9090 | Stage request rates, latency histograms & error counters |
+| **OTLP HTTP Collector** | `http://localhost:4318` | Set `OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"` |
 
 ---
 
@@ -131,6 +195,14 @@ The pipeline operates on arbitrary local discovery questions without hardcoded l
 ```
 - **Extracted Intent:** Category: `Indian restaurant`, Reference Location: `Trinity University`, Group Size: `8`, Open After: `21:00`, Hard Constraints: `[open after 9pm, group capacity 8, vegetarian options]`.
 - **Classification:** `commercial`, `local_discovery`.
+
+### Scenario 3 — Beacon / Hudson Valley Suggested Demo Prompt *(Optional Preset — Not App Default)*
+Selectable from **Quick Demo Presets → `Coffee Shop @ Beacon, NY (Hudson Valley Demo)`** (while `Coffee Shop @ Geekdom` remains the default query):
+```text
+"Find the best quiet coffee shop near Beacon, NY for six people, with Wi‑Fi and group seating, open after 8 PM. Compare the top three and recommend one."
+```
+- **Extracted Intent:** Category: `coffee shop`, Reference Location: `Beacon, NY`, Group Size: `6`, Open After: `20:00`, Hard Constraints: `[Wi-Fi, group seating]`, Preferences: `[quiet]`, Requested Result Count: `3`.
+- **Workflow Exercised:** Triggers multi-query fan-out across Google Places API (New) and Google Search Grounding, multi-source evidence & citation aggregation, deterministic constraint scoring (`SUPPORTED` / `UNKNOWN` / `NOT_SATISFIED`), top-3 comparison, static map markers (`A`, `B`, `C`), and a grounded recommendation.
 
 ---
 
@@ -379,7 +451,7 @@ ai-search-journey-lab/
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/hastimal.jangid/ai-search-journey-lab.git
+git clone https://github.com/hastimal/ai-search-journey-lab.git
 cd ai-search-journey-lab
 
 # 2. Create and activate virtual environment
@@ -550,6 +622,7 @@ streamlit run src/ai_search_journey/app.py
 | Service | URL | Purpose |
 | :--- | :--- | :--- |
 | **Streamlit App** | [http://localhost:8502](http://localhost:8502) (or `8501`) | Journey Inspector & Observability [V5] UI |
+| **Google ADK Web UI** | [http://127.0.0.1:8000](http://127.0.0.1:8000) | Interactive ADK Web console (`ai-search-journey-lab adk-web`) |
 | **Grafana** | [http://localhost:3000](http://localhost:3000) | Observability UI (`admin` / `admin` or anonymous) |
 | **Grafana AgentOps Dashboard** | [http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview](http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview) | Overview dashboard for V1–V4 stages |
 | **Tempo Explore** | [http://localhost:3000/explore](http://localhost:3000/explore) | Distributed trace exploration |

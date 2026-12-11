@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to **AI Search Journey Lab** (`ai-search-journey-lab`) are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [2.0.0] — Initial PyPI Release (2026-12-10)
+
+### Added
+- **PyPI Package & CLI Entry Point (`ai-search-journey-lab`):**
+  - Modern PEP 621 `pyproject.toml` packaging with SPDX license metadata (`Apache-2.0`), `py.typed` marker, bundled lightweight UI branding assets, and strict `MANIFEST.in` security exclusions (excluding `.env`, API keys, SQLite databases, tests, scripts, and Docker runtime files).
+  - Installed console script `ai-search-journey-lab` (`python -m ai_search_journey`) supporting:
+    - `ai-search-journey-lab info` — prints launch commands and local endpoints for Streamlit, Observability (Grafana, Prometheus, Tempo), and ADK Web UI.
+    - `ai-search-journey-lab ui` (or default invocation) — launches the local Streamlit Search Journey Inspector (`http://localhost:8502`).
+    - `ai-search-journey-lab adk-web` — launches the Google ADK Web UI (`http://127.0.0.1:8000`).
+    - `ai-search-journey-lab observability [info|up|down|status]` — manages or prints setup instructions for the Docker Compose observability stack.
+- **Google ADK Web `root_agent` Compatibility:**
+  - Exposed a valid Google ADK `Agent` (`BaseAgent`) instance named `root_agent` on `ai_search_journey.adk` and `ai_search_journey.adk.agent` wired to `run_search_journey_tool` and configured Gemini credentials/models.
+  - Preserved OpenTelemetry `TracerProvider` interoperability when running inside `adk web` so both ADK spans and `journey.*` spans are recorded together.
+- **GDG Hudson Valley / Beacon Demo Preset:**
+  - Added optional selectable preset `Coffee Shop @ Beacon, NY (Hudson Valley Demo)` while keeping `Coffee Shop @ Geekdom` as the unchanged default query.
+- **CI/CD & OIDC PyPI Trusted Publishing:**
+  - `.github/workflows/ci.yml` for Ruff linting, strict `mypy` type checking, `pytest`, wheel/sdist build, `twine check --strict`, archive secret/file audit, and clean-virtualenv CLI smoke tests.
+  - `.github/workflows/publish-pypi.yml` for tag-triggered (`v*.*.*`) PyPI releases using keyless OIDC Trusted Publishing (`pypa/gh-action-pypi-publish@release/v1`) with PEP 740 build attestations and zero stored PyPI API tokens.
+- **Capabilities Included in `2.0.0`:**
+  - **V1 Search to Decision:** Structured intent extraction, dynamic query fan-out, Google Places API (New) retrieval, Gemini + Google Search Grounding, candidate deduplication, multi-source evidence aggregation, deterministic constraint evaluation (`SUPPORTED` / `UNKNOWN` / `NOT_SATISFIED`), explainable scoring, static map preview, and grounded final recommendations.
+  - **V2 Journey Analysis:** Candidate retrieval provenance, additive score breakdowns, and rank movement ($\Delta$) explanations.
+  - **V3 AI Visibility:** Brand presence, narrative mention rate, recommendation rate, owned citation authority, and Share of Voice with local SQLite (`.data/visibility_history.db`) and optional BigQuery (`ai_search_journey_v3`) persistence.
+  - **V4 AI Visibility Agent:** Read-only conversational analytics agent powered by Google ADK and Model Context Protocol (MCP).
+  - **V5 Observability & AgentOps:** In-memory OpenTelemetry span store with secret redaction plus optional OTLP export to Grafana, Tempo, and Prometheus.

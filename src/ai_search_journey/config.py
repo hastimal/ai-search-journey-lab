@@ -1,16 +1,22 @@
 """Configuration management for AI Search Journey."""
 
+from pathlib import Path
 from typing import Optional
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_PROJECT_ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+_ENV_FILES: tuple[str | Path, ...] = (
+    (_PROJECT_ROOT_ENV, ".env") if _PROJECT_ROOT_ENV.is_file() else (".env",)
+)
 
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables or .env file."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=_ENV_FILES,
         env_file_encoding="utf-8",
         extra="ignore",
     )

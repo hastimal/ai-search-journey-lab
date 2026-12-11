@@ -1,0 +1,22 @@
+include README.md
+include LICENSE
+include CHANGELOG.md
+include pyproject.toml
+recursive-include src/ai_search_journey *.py py.typed
+recursive-include src/ai_search_journey/assets *.svg *.jpeg *.webp
+
+# Exclude secrets, local databases, tests, Docker runtime files, and generated artifacts
+global-exclude .env .env.* *.db *.sqlite *.sqlite3 *.pyc *.pyo .DS_Store
+prune .data
+prune .adk
+prune src/ai_search_journey/adk/.adk
+prune tests
+prune scripts
+prune observability
+prune docs
+prune assets
+prune scratch
+prune .github
+prune .venv
+prune dist
+prune build

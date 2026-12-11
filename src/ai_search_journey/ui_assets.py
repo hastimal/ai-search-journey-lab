@@ -13,8 +13,9 @@ import streamlit as st
 from PIL import Image, ImageChops
 
 ASSETS_DIR = Path("assets")
+PACKAGE_ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
-# Sponsor asset paths based on files in assets/
+# Sponsor asset paths based on files in assets/ (with installed-package fallback)
 GDG_SVG_ASSET = ASSETS_DIR / "gdg.svg"
 GDG_JPEG_ASSET = ASSETS_DIR / "gdg.jpeg"
 GOOGLE_STARTUP_ASSET = ASSETS_DIR / "google-for-startup.webp"
@@ -87,12 +88,22 @@ def get_image_data_uri(path_or_img: Path | str | Image.Image) -> Optional[str]:
     return f"data:{mime};base64,{encoded}"
 
 
+def _resolve_asset_path(primary: Path, filename: str) -> Optional[Path]:
+    """Resolve branding asset from workspace assets/ or bundled package assets/."""
+    found = load_optional_image(primary)
+    if found is not None:
+        return found
+    return load_optional_image(PACKAGE_ASSETS_DIR / filename)
+
+
 def get_available_branding_assets() -> dict[str, Optional[Path]]:
     """Return dictionary of available branding image paths."""
+    gdg_svg = _resolve_asset_path(GDG_SVG_ASSET, "gdg.svg")
+    gdg_jpeg = _resolve_asset_path(GDG_JPEG_ASSET, "gdg.jpeg")
     return {
-        "gdg": load_optional_image(GDG_SVG_ASSET) or load_optional_image(GDG_JPEG_ASSET),
-        "gdg_svg": load_optional_image(GDG_SVG_ASSET),
-        "google_startup": load_optional_image(GOOGLE_STARTUP_ASSET),
+        "gdg": gdg_svg or gdg_jpeg,
+        "gdg_svg": gdg_svg,
+        "google_startup": _resolve_asset_path(GOOGLE_STARTUP_ASSET, "google-for-startup.webp"),
         "sa_logo": load_optional_image(ASSETS_DIR / "sa_logo.png"),
         "geekdom_logo": load_optional_image(ASSETS_DIR / "geekdom_logo.png"),
         "context_logo": load_optional_image(ASSETS_DIR / "context_logo.png"),
@@ -101,9 +112,10 @@ def get_available_branding_assets() -> dict[str, Optional[Path]]:
 
 def render_header_logos() -> None:
     """Render GDG (SVG) and Google for Startups logos aligned on the exact same center axis."""
-    gdg_svg = load_optional_image(GDG_SVG_ASSET)
-    gdg_jpeg = load_optional_image(GDG_JPEG_ASSET)
-    google_img = load_and_autocrop_image(GOOGLE_STARTUP_ASSET)
+    gdg_svg = _resolve_asset_path(GDG_SVG_ASSET, "gdg.svg")
+    gdg_jpeg = _resolve_asset_path(GDG_JPEG_ASSET, "gdg.jpeg")
+    google_startup_path = _resolve_asset_path(GOOGLE_STARTUP_ASSET, "google-for-startup.webp")
+    google_img = load_and_autocrop_image(google_startup_path) if google_startup_path else None
 
     elements = []
     if gdg_svg:

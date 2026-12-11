@@ -71,6 +71,7 @@ def test_missing_gemini_config_disables_chat(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_missing_bigquery_dependency_disables_chat(monkeypatch: pytest.MonkeyPatch) -> None:
     """BigQuery dependency missing disables chat;"""
+    monkeypatch.setattr("ai_search_journey.config.settings.gemini_api_key", "valid-key")
     monkeypatch.setattr("ai_search_journey.visibility.ui_v4._get_bigquery_module", lambda: None)
 
     is_ready, msg = check_readiness()

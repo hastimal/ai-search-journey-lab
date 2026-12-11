@@ -53,7 +53,14 @@ def init_telemetry(max_runs: int = 50) -> TelemetryStore:
     store = TelemetryStore.get_instance(max_runs=max_runs)
     with _init_lock:
         if not _is_initialized:
-            provider = TracerProvider()
+            existing_provider = trace.get_tracer_provider()
+            created_new = False
+            if isinstance(existing_provider, TracerProvider):
+                provider = existing_provider
+            else:
+                provider = TracerProvider()
+                created_new = True
+
             processor = InMemoryStoreSpanProcessor(store)
             provider.add_span_processor(processor)
 
@@ -84,7 +91,8 @@ def init_telemetry(max_runs: int = 50) -> TelemetryStore:
                 except Exception:
                     pass  # Fail safely without breaking core application
 
-            trace.set_tracer_provider(provider)
+            if created_new:
+                trace.set_tracer_provider(provider)
             _is_initialized = True
     return store
 

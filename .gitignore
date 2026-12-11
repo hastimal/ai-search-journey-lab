@@ -222,6 +222,8 @@ __marimo__/
 
 # Local storage databases
 .data/
+.adk/
+**/.adk/
 *.db
 *.sqlite
 *.sqlite3

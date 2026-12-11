@@ -333,7 +333,17 @@ def test_bigquery_remains_selectable_and_fails_actionably(
     repo = get_visibility_analytics_repository(client=mock_client)
     assert isinstance(repo, BigQueryVisibilityAnalyticsRepository)
 
-    # For v3 repository
+    # For v3 repository (using mock client so local/CI ADC credentials are not required)
+    mock_bq_mod = mock.MagicMock()
+    mock_bq_mod.Client.return_value = mock_client
+    monkeypatch.setattr(
+        "ai_search_journey.visibility.history_factory._get_bigquery_module",
+        lambda: mock_bq_mod,
+    )
+    monkeypatch.setattr(
+        "ai_search_journey.visibility.bigquery_repository._get_bigquery_module",
+        lambda: mock_bq_mod,
+    )
     v3_repo = get_visibility_repository()
     assert isinstance(v3_repo, BigQueryVisibilityRepository)
 
