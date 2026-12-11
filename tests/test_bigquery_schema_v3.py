@@ -369,11 +369,16 @@ def test_bootstrap_script_derives_project_or_accepts_override() -> None:
     assert "Dataset Location:  EU" in r1.stdout
 
     # With default arguments (auto-derives from active gcloud config or env)
+    import os
+
+    env = os.environ.copy()
+    env.setdefault("BIGQUERY_PROJECT", "ci-fallback-project")
     r2 = subprocess.run(
         ["./scripts/bootstrap_bigquery_v3.sh"],
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
     assert r2.returncode == 0
     assert "Resolved Project:" in r2.stdout
