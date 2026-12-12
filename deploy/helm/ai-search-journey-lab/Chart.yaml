@@ -1,0 +1,21 @@
+apiVersion: v2
+name: ai-search-journey-lab
+description: Production-quality local & Kubernetes Helm chart for AI Search Journey Lab (Streamlit UI, OpenTelemetry Collector, Tempo, Prometheus, and Grafana)
+type: application
+version: 0.1.0
+appVersion: "2.0.1"
+home: https://github.com/hastimal/ai-search-journey-lab
+sources:
+  - https://github.com/hastimal/ai-search-journey-lab
+keywords:
+  - ai-search
+  - gemini
+  - google-adk
+  - google-maps
+  - opentelemetry
+  - grafana
+  - tempo
+  - prometheus
+maintainers:
+  - name: Hastimal Jangid
+    url: https://github.com/hastimal

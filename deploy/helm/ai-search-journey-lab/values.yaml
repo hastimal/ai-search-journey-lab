@@ -1,0 +1,215 @@
+# Default values for ai-search-journey-lab Helm chart.
+# Never commit real API keys here; inject via existingSecret or `helm upgrade --set-string` / `kubectl create secret`.
+
+namespace:
+  create: false
+  name: ai-search-journey
+
+nameOverride: ""
+fullnameOverride: ""
+
+app:
+  replicaCount: 1
+  image:
+    repository: ai-search-journey-lab
+    tag: "local"
+    pullPolicy: IfNotPresent
+
+  service:
+    type: ClusterIP
+    port: 8080
+
+  config:
+    geminiModel: "gemini-3.6-flash"
+    geminiFallbackModel: "gemini-3.5-flash-lite"
+    logLevel: "INFO"
+    historyBackend: "local"
+    localHistoryDbPath: "/app/.data/visibility_history.db"
+    bigqueryProject: ""
+    bigqueryDataset: "ai_search_journey_v3"
+    bigqueryLocation: "US"
+    otelServiceName: "ai_search_journey"
+    otelMetricsEnabled: "true"
+    grafanaExternalUrl: "http://localhost:3000"
+
+  # Kubernetes Secret configuration for external Google APIs (Gemini + Google Maps)
+  secrets:
+    # Name of an existing Kubernetes Secret containing GEMINI_API_KEY and GOOGLE_MAPS_API_KEY.
+    # When existingSecret is set, the chart references it and does not create a Secret template.
+    existingSecret: "ai-search-journey-secrets"
+    create: false
+    geminiApiKey: ""
+    googleMapsApiKey: ""
+
+  # Optional PersistentVolumeClaim for local SQLite V3/V4 visibility history
+  persistence:
+    enabled: true
+    storageClassName: ""
+    accessModes:
+      - ReadWriteOnce
+    size: 1Gi
+    mountPath: /app/.data
+
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
+
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: false
+    capabilities:
+      drop:
+        - ALL
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+  probes:
+    readiness:
+      path: /_stcore/health
+      initialDelaySeconds: 8
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 6
+    liveness:
+      path: /_stcore/health
+      initialDelaySeconds: 20
+      periodSeconds: 20
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+observability:
+  enabled: true
+
+  otelCollector:
+    enabled: true
+    image:
+      repository: otel/opentelemetry-collector-contrib
+      tag: "0.96.0"
+      pullPolicy: IfNotPresent
+    service:
+      grpcPort: 4317
+      httpPort: 4318
+      metricsPort: 8889
+      healthPort: 13133
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  tempo:
+    enabled: true
+    image:
+      repository: grafana/tempo
+      tag: "2.4.1"
+      pullPolicy: IfNotPresent
+    service:
+      httpPort: 3200
+      otlpGrpcPort: 4317
+      otlpHttpPort: 4318
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      runAsGroup: 10001
+      fsGroup: 10001
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  prometheus:
+    enabled: true
+    image:
+      repository: prom/prometheus
+      tag: "v2.51.0"
+      pullPolicy: IfNotPresent
+    service:
+      port: 9090
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      fsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  grafana:
+    enabled: true
+    image:
+      repository: grafana/grafana
+      tag: "10.4.1"
+      pullPolicy: IfNotPresent
+    service:
+      port: 3000
+    adminUser: "admin"
+    adminPassword: "admin"
+    anonymousEnabled: true
+    anonymousOrgRole: "Editor"
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 472
+      runAsGroup: 472
+      fsGroup: 472
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: false
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi

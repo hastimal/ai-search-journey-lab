@@ -13,6 +13,7 @@ prune src/ai_search_journey/adk/.adk
 prune tests
 prune scripts
 prune observability
+prune deploy
 prune docs
 prune assets
 prune scratch

@@ -1,0 +1,134 @@
+{{- if and .Values.observability.enabled .Values.observability.tempo.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tempo-config
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tempo
+data:
+  tempo.yaml: |
+    server:
+      http_listen_port: {{ .Values.observability.tempo.service.httpPort }}
+
+    distributor:
+      receivers:
+        otlp:
+          protocols:
+            grpc:
+              endpoint: 0.0.0.0:{{ .Values.observability.tempo.service.otlpGrpcPort }}
+            http:
+              endpoint: 0.0.0.0:{{ .Values.observability.tempo.service.otlpHttpPort }}
+
+    ingester:
+      max_block_duration: 5m
+
+    compactor:
+      compaction:
+        block_retention: 24h
+
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /var/tempo/traces
+        wal:
+          path: /var/tempo/wal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tempo
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tempo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: tempo
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
+        app.kubernetes.io/component: tempo
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.observability.tempo.podSecurityContext | nindent 8 }}
+      containers:
+        - name: tempo
+          image: "{{ .Values.observability.tempo.image.repository }}:{{ .Values.observability.tempo.image.tag }}"
+          imagePullPolicy: {{ .Values.observability.tempo.image.pullPolicy }}
+          args:
+            - "-config.file=/etc/tempo/tempo.yaml"
+          securityContext:
+            {{- toYaml .Values.observability.tempo.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.observability.tempo.service.httpPort }}
+            - name: otlp-grpc
+              containerPort: {{ .Values.observability.tempo.service.otlpGrpcPort }}
+            - name: otlp-http
+              containerPort: {{ .Values.observability.tempo.service.otlpHttpPort }}
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 8
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.observability.tempo.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/tempo
+              readOnly: true
+            - name: data
+              mountPath: /var/tempo
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: tempo-config
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tempo
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: tempo
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.observability.tempo.service.httpPort }}
+      targetPort: http
+    - name: otlp-grpc
+      port: {{ .Values.observability.tempo.service.otlpGrpcPort }}
+      targetPort: otlp-grpc
+    - name: otlp-http
+      port: {{ .Values.observability.tempo.service.otlpHttpPort }}
+      targetPort: otlp-http
+  selector:
+    app.kubernetes.io/component: tempo
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

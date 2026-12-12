@@ -732,6 +732,111 @@ curl http://localhost:8080/_stcore/health
 
 ---
 
+## 13B. Running on Local Kubernetes (`kind` + Helm)
+
+In addition to local Python/Docker Compose and Cloud Run, the repository includes a production-quality **Helm chart** (`deploy/helm/ai-search-journey-lab/`) and a one-command **`kind` orchestrator** (`scripts/run_k8s_local.sh`) that deploys the Streamlit app alongside an in-cluster OpenTelemetry Collector, Grafana Tempo, Prometheus, and Grafana.
+
+### Prerequisites
+- **Docker** (running daemon, e.g., Docker Desktop)
+- **`kind`** (`v0.20+`)
+- **`kubectl`** (`v1.28+`)
+- **`helm`** (`v3.12+` or `v4+`)
+- **`GEMINI_API_KEY`** and **`GOOGLE_MAPS_API_KEY`** exported in your shell or configured in `.env` *(injected into an in-cluster Kubernetes `Secret` at deploy time — never stored in Helm values or Git)*.
+
+### Architecture in `kind`
+
+```mermaid
+flowchart LR
+    subgraph External_Google_APIs ["External Google Cloud & AI APIs"]
+        Gemini["Gemini API & Google Search Grounding"]
+        Maps["Google Places API (New) & Static Maps"]
+    end
+
+    subgraph Kind_Cluster ["Local kind Cluster · Namespace: ai-search-journey"]
+        Secret[("K8s Secret: ai-search-journey-secrets")]
+        CM[("ConfigMaps: app & observability")]
+        PVC[("Optional PVC: sqlite-pvc (/app/.data)")]
+
+        App["Streamlit App Pod (non-root UID 1000)"]
+        OTel["OpenTelemetry Collector (:4317 / :4318 / :8889)"]
+        Tempo["Grafana Tempo (:3200)"]
+        Prom["Prometheus (:9090)"]
+        Grafana["Grafana (:3000)"]
+
+        Secret -.->|env secretKeyRef| App
+        CM -.->|envFrom / mounts| App
+        PVC <-->|SQLite V3/V4 history| App
+
+        App -->|OTLP HTTP JSON :4318| OTel
+        OTel -->|OTLP gRPC :4317| Tempo
+        Prom -->|Scrape :8889 & :3200| OTel
+        Prom -->|Scrape :3200| Tempo
+        Grafana -->|PromQL :9090| Prom
+        Grafana -->|TraceQL :3200| Tempo
+    end
+
+    App <-->|HTTPS| Gemini
+    App <-->|HTTPS| Maps
+```
+
+### One-Command Quick Start
+
+```bash
+# Create/reuse kind cluster, build & load local image, create K8s Secret,
+# deploy Helm chart (App + OTel Collector + Tempo + Prometheus + Grafana), and wait for Ready:
+./scripts/run_k8s_local.sh up
+```
+
+*(Optional flags: `--no-build` reuses an already built `ai-search-journey-lab:local` image; `--no-pvc` switches SQLite storage from a `PersistentVolumeClaim` to an ephemeral `emptyDir` volume).*
+
+### Port-Forward Commands & Local URLs
+
+After `./scripts/run_k8s_local.sh up` completes, expose the cluster services locally:
+
+```bash
+kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/ai-search-journey-lab 8502:8080 &
+kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/grafana 3000:3000 &
+kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/prometheus 9090:9090 &
+kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/tempo 3200:3200 &
+```
+
+| Service | Local URL | Purpose |
+| :--- | :--- | :--- |
+| **Streamlit App (V1–V5)** | http://localhost:8502 | Search Journey Inspector, AI Visibility, and V5 Observability |
+| **Grafana UI** | http://localhost:3000 | Unified metrics & trace UI (anonymous Editor or `admin` / `admin`) |
+| **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps dashboard |
+| **Tempo Explore** | http://localhost:3000/explore | TraceQL search & distributed span waterfalls |
+| **Prometheus Targets** | http://localhost:9090/targets | Verify `otel-collector`, `prometheus`, and `tempo` scrape health |
+
+### Inspecting Status, Logs, and Teardown
+
+```bash
+# Inspect cluster, Helm release, pods, services, and PVCs
+./scripts/run_k8s_local.sh status
+
+# Tail logs across all pods or a single component (app | otel-collector | tempo | prometheus | grafana)
+./scripts/run_k8s_local.sh logs
+./scripts/run_k8s_local.sh logs app -f
+
+# Uninstall Helm release and delete namespace (keeps kind cluster for fast re-deploys)
+./scripts/run_k8s_local.sh down
+
+# Delete the entire local kind cluster
+./scripts/run_k8s_local.sh down --delete-cluster
+```
+
+### Kubernetes Hardening Highlights
+- **Non-Root Security Contexts:** Every pod runs with `runAsNonRoot: true`, explicit non-zero UIDs (`1000` for Streamlit app, `10001` for OTel Collector/Tempo, `65534` for Prometheus, `472` for Grafana), `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`, and `capabilities.drop: ["ALL"]`.
+- **Resource Requests & Limits + Probes:** Every container defines CPU/memory requests & limits and HTTP `readinessProbe` + `livenessProbe` checks (`/_stcore/health`, `/api/health`, `/-/ready`, `/ready`, and OTel `health_check` `:13133`).
+- **Persistent SQLite History:** Enabled by default via a `1Gi` `PersistentVolumeClaim` mounted at `/app/.data` (`AI_SEARCH_HISTORY_BACKEND=local`), with optional BigQuery mode configurable via `app.config.historyBackend=bigquery`.
+
+### Troubleshooting
+- **`GEMINI_API_KEY is not set` / `GOOGLE_MAPS_API_KEY is not set`:** Ensure both keys are set in your `.env` file or exported in your shell before running `./scripts/run_k8s_local.sh up`.
+- **Port already in use during `kubectl port-forward`:** Stop any local Docker Compose observability containers (`docker compose -f docker-compose.observability.yml down`) or choose a different local port (e.g., `8503:8080`).
+- **Image changes not reflected:** Run `./scripts/run_k8s_local.sh up` (without `--no-build`) to rebuild `ai-search-journey-lab:local`, reload it into `kind`, and roll the deployment.
+
+---
+
 ## 14. Google Cloud Deployment
 
 The repository provides repeatable automation scripts for deployment to **Google Cloud Run**.

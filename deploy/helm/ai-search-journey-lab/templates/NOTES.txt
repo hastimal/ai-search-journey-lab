@@ -1,0 +1,18 @@
+AI Search Journey Lab has been deployed to namespace "{{ include "ai-search-journey-lab.namespace" . }}".
+
+1. Port-forward local endpoints:
+   kubectl -n {{ include "ai-search-journey-lab.namespace" . }} port-forward svc/{{ include "ai-search-journey-lab.fullname" . }} 8502:{{ .Values.app.service.port }}
+{{- if .Values.observability.enabled }}
+   kubectl -n {{ include "ai-search-journey-lab.namespace" . }} port-forward svc/grafana 3000:{{ .Values.observability.grafana.service.port }}
+   kubectl -n {{ include "ai-search-journey-lab.namespace" . }} port-forward svc/prometheus 9090:{{ .Values.observability.prometheus.service.port }}
+   kubectl -n {{ include "ai-search-journey-lab.namespace" . }} port-forward svc/tempo 3200:{{ .Values.observability.tempo.service.httpPort }}
+{{- end }}
+
+2. Open in your browser:
+   - Streamlit Journey Inspector: http://localhost:8502
+{{- if .Values.observability.enabled }}
+   - Grafana UI:                  http://localhost:3000
+   - AgentOps Dashboard:          http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview
+   - Tempo Explore:               http://localhost:3000/explore
+   - Prometheus Targets:          http://localhost:9090/targets
+{{- end }}
