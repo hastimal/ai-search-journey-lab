@@ -184,6 +184,14 @@ Selectable from **Quick Demo Presets → `Coffee Shop @ Beacon, NY (Hudson Valle
 - **Extracted Intent:** Category: `coffee shop`, Reference Location: `Beacon, NY`, Group Size: `6`, Open After: `20:00`, Hard Constraints: `[Wi-Fi, group seating]`, Preferences: `[quiet]`, Requested Result Count: `3`.
 - **Workflow Exercised:** Triggers multi-query fan-out across Google Places API (New) and Google Search Grounding, multi-source evidence & citation aggregation, deterministic constraint scoring (`SUPPORTED` / `UNKNOWN` / `NOT_SATISFIED`), top-3 comparison, static map markers (`A`, `B`, `C`), and a grounded recommendation.
 
+### Scenario 4 — UOC Barcelona DevFest Demo Prompt *(Optional Preset — Not App Default)*
+Selectable from **Quick Demo Presets → `Barcelona Coffee Shop Search`** (while `Coffee Shop @ Geekdom` remains the default query):
+```text
+"Find a quiet coffee shop near UOC campus in Barcelona for six people, with Wi‑Fi and group seating, open after 8 PM. Compare the top three and recommend one."
+```
+- **Extracted Intent:** Category: `coffee shop`, Reference Location: `UOC campus in Barcelona`, Group Size: `6`, Open After: `20:00`, Hard Constraints: `[Wi-Fi, group seating]`, Preferences: `[quiet]`, Requested Result Count: `3`.
+- **Workflow Exercised:** Exercises query fan-out, Google Search Grounding, Google Places/Maps local results, deterministic constraint evaluation, top-3 ranking comparison, grounded recommendation, and full OpenTelemetry execution traces.
+
 ---
 
 ## 5. Architecture
