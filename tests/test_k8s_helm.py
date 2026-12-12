@@ -224,7 +224,7 @@ def test_run_k8s_local_script_cli_modes() -> None:
 
     help_res = subprocess.run([str(K8S_SCRIPT), "--help"], capture_output=True, text=True)
     assert help_res.returncode == 0
-    for mode in ("up", "status", "logs", "down"):
+    for mode in ("up", "port-forward", "status", "logs", "down"):
         assert mode in help_res.stdout
 
     bad_res = subprocess.run([str(K8S_SCRIPT), "invalid-mode"], capture_output=True, text=True)

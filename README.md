@@ -797,9 +797,13 @@ flowchart LR
 
 ### Port-Forward Commands & Local URLs
 
-After `./scripts/run_k8s_local.sh up` completes, expose the cluster services locally:
+After `bash ./scripts/run_k8s_local.sh up` completes, expose all four cluster services locally with a single command (or run individual `kubectl port-forward` commands):
 
 ```bash
+# Option A: Forward App (8502), Grafana (3000), Prometheus (9090), and Tempo (3200) together
+bash ./scripts/run_k8s_local.sh port-forward
+
+# Option B: Individual kubectl port-forward commands
 kubectl -n ai-search-journey port-forward svc/ai-search-journey-lab 8502:8080 &
 kubectl -n ai-search-journey port-forward svc/grafana 3000:3000 &
 kubectl -n ai-search-journey port-forward svc/prometheus 9090:9090 &

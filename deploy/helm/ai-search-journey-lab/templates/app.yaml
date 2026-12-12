@@ -19,6 +19,8 @@ spec:
       app.kubernetes.io/component: app
   template:
     metadata:
+      annotations:
+        checksum/app-config: {{ include (print $.Template.BasePath "/app-configmap.yaml") . | sha256sum }}
       labels:
         {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
         app.kubernetes.io/name: {{ include "ai-search-journey-lab.name" . }}

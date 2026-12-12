@@ -80,6 +80,8 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
+      annotations:
+        checksum/dashboards: {{ (.Files.Get "dashboards/ai_search_journey_dashboard.json") | sha256sum | trunc 32 }}-{{ (.Files.Get "dashboards/kubernetes_cluster_overview.json") | sha256sum | trunc 32 }}
       labels:
         {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
         app.kubernetes.io/component: grafana

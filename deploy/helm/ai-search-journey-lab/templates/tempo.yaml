@@ -52,6 +52,8 @@ spec:
       app.kubernetes.io/instance: {{ .Release.Name }}
   template:
     metadata:
+      annotations:
+        checksum/tempo-config: {{ .Values.observability.tempo | toYaml | sha256sum }}
       labels:
         {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
         app.kubernetes.io/component: tempo
