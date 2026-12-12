@@ -732,18 +732,17 @@ curl http://localhost:8080/_stcore/health
 
 ---
 
-## 13B. Running on Local Kubernetes (`kind` + Helm)
+## 13B. Running on Local Kubernetes (Docker Desktop / `kind` + Helm)
 
-In addition to local Python/Docker Compose and Cloud Run, the repository includes a production-quality **Helm chart** (`deploy/helm/ai-search-journey-lab/`) and a one-command **`kind` orchestrator** (`scripts/run_k8s_local.sh`) that deploys the Streamlit app alongside an in-cluster OpenTelemetry Collector, Grafana Tempo, Prometheus, and Grafana.
+In addition to local Python/Docker Compose and Cloud Run, the repository includes a production-quality **Helm chart** (`deploy/helm/ai-search-journey-lab/`) and a one-command **Kubernetes orchestrator** (`scripts/run_k8s_local.sh`) that works seamlessly on **Docker Desktop's multi-node Kubernetes cluster** (`docker-desktop`) as well as **`kind`**. It deploys the Streamlit app alongside an in-cluster OpenTelemetry Collector, Grafana Tempo, Prometheus, **`kube-state-metrics`**, **`node-exporter`** (DaemonSet), and Grafana (with both the AgentOps dashboard and the **"Kubernetes Cluster Overview"** dashboard pre-provisioned).
 
 ### Prerequisites
-- **Docker** (running daemon, e.g., Docker Desktop)
-- **`kind`** (`v0.20+`)
+- **Docker** (running daemon, e.g., Docker Desktop with Kubernetes enabled, or `kind` `v0.20+`)
 - **`kubectl`** (`v1.28+`)
 - **`helm`** (`v3.12+` or `v4+`)
 - **`GEMINI_API_KEY`** and **`GOOGLE_MAPS_API_KEY`** exported in your shell or configured in `.env` *(injected into an in-cluster Kubernetes `Secret` at deploy time — never stored in Helm values or Git)*.
 
-### Architecture in `kind`
+### Architecture in Local Kubernetes
 
 ```mermaid
 flowchart LR
@@ -752,7 +751,7 @@ flowchart LR
         Maps["Google Places API (New) & Static Maps"]
     end
 
-    subgraph Kind_Cluster ["Local kind Cluster · Namespace: ai-search-journey"]
+    subgraph K8s_Cluster ["Local Kubernetes Cluster (Docker Desktop 3-Node or kind) · Namespace: ai-search-journey"]
         Secret[("K8s Secret: ai-search-journey-secrets")]
         CM[("ConfigMaps: app & observability")]
         PVC[("Optional PVC: sqlite-pvc (/app/.data)")]
@@ -760,6 +759,9 @@ flowchart LR
         App["Streamlit App Pod (non-root UID 1000)"]
         OTel["OpenTelemetry Collector (:4317 / :4318 / :8889)"]
         Tempo["Grafana Tempo (:3200)"]
+        KSM["kube-state-metrics (:8080)"]
+        NodeExp["node-exporter DaemonSet (:9100 on all nodes)"]
+        Kubelet["Kubelet /metrics/resource & /metrics/cadvisor"]
         Prom["Prometheus (:9090)"]
         Grafana["Grafana (:3000)"]
 
@@ -769,8 +771,11 @@ flowchart LR
 
         App -->|OTLP HTTP JSON :4318| OTel
         OTel -->|OTLP gRPC :4317| Tempo
-        Prom -->|Scrape :8889 & :3200| OTel
+        Prom -->|Scrape :8889| OTel
         Prom -->|Scrape :3200| Tempo
+        Prom -->|Scrape :8080| KSM
+        Prom -->|Scrape :9100| NodeExp
+        Prom -->|Scrape HTTPS| Kubelet
         Grafana -->|PromQL :9090| Prom
         Grafana -->|TraceQL :3200| Tempo
     end
@@ -782,22 +787,23 @@ flowchart LR
 ### One-Command Quick Start
 
 ```bash
-# Create/reuse kind cluster, build & load local image, create K8s Secret,
-# deploy Helm chart (App + OTel Collector + Tempo + Prometheus + Grafana), and wait for Ready:
+# Auto-detects active 'docker-desktop' cluster (or creates/reuses kind cluster),
+# builds local image, creates K8s Secret, deploys Helm chart (App + OTel Collector +
+# Tempo + Prometheus + kube-state-metrics + node-exporter + Grafana), and waits for Ready:
 ./scripts/run_k8s_local.sh up
 ```
 
-*(Optional flags: `--no-build` reuses an already built `ai-search-journey-lab:local` image; `--no-pvc` switches SQLite storage from a `PersistentVolumeClaim` to an ephemeral `emptyDir` volume).*
+*(Optional flags: `--context docker-desktop` or `--kind` explicitly selects the target cluster; `--no-build` reuses an already built `ai-search-journey-lab:local` image; `--no-pvc` switches SQLite storage from a `PersistentVolumeClaim` to an ephemeral `emptyDir` volume).*
 
 ### Port-Forward Commands & Local URLs
 
 After `./scripts/run_k8s_local.sh up` completes, expose the cluster services locally:
 
 ```bash
-kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/ai-search-journey-lab 8502:8080 &
-kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/grafana 3000:3000 &
-kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/prometheus 9090:9090 &
-kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward svc/tempo 3200:3200 &
+kubectl -n ai-search-journey port-forward svc/ai-search-journey-lab 8502:8080 &
+kubectl -n ai-search-journey port-forward svc/grafana 3000:3000 &
+kubectl -n ai-search-journey port-forward svc/prometheus 9090:9090 &
+kubectl -n ai-search-journey port-forward svc/tempo 3200:3200 &
 ```
 
 | Service | Local URL | Purpose |
@@ -805,29 +811,32 @@ kubectl --context kind-ai-search-journey-lab -n ai-search-journey port-forward s
 | **Streamlit App (V1–V5)** | http://localhost:8502 | Search Journey Inspector, AI Visibility, and V5 Observability |
 | **Grafana UI** | http://localhost:3000 | Unified metrics & trace UI (anonymous Editor or `admin` / `admin`) |
 | **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps dashboard |
+| **Kubernetes Cluster Overview** | http://localhost:3000/d/kubernetes-cluster-overview/kubernetes-cluster-overview | Node count, readiness, names/roles, CPU & memory utilization, pod count by node, and pod status |
 | **Tempo Explore** | http://localhost:3000/explore | TraceQL search & distributed span waterfalls |
-| **Prometheus Targets** | http://localhost:9090/targets | Verify `otel-collector`, `prometheus`, and `tempo` scrape health |
+| **Prometheus Targets** | http://localhost:9090/targets | Verify `kube-state-metrics`, `kubernetes-node-exporter`, `kubernetes-nodes-resource`, `kubernetes-nodes-cadvisor`, `otel-collector`, `prometheus`, and `tempo` scrape health |
 
 ### Inspecting Status, Logs, and Teardown
 
 ```bash
-# Inspect cluster, Helm release, pods, services, and PVCs
+# Inspect cluster nodes, Helm release, pods, daemonsets, services, and PVCs
 ./scripts/run_k8s_local.sh status
 
-# Tail logs across all pods or a single component (app | otel-collector | tempo | prometheus | grafana)
+# Tail logs across all pods or a single component
+# (app | otel-collector | tempo | prometheus | grafana | kube-state-metrics | node-exporter)
 ./scripts/run_k8s_local.sh logs
 ./scripts/run_k8s_local.sh logs app -f
 
-# Uninstall Helm release and delete namespace (keeps kind cluster for fast re-deploys)
+# Uninstall Helm release and delete namespace
 ./scripts/run_k8s_local.sh down
 
-# Delete the entire local kind cluster
-./scripts/run_k8s_local.sh down --delete-cluster
+# Delete the entire local kind cluster (when targeting kind)
+./scripts/run_k8s_local.sh down --kind --delete-cluster
 ```
 
 ### Kubernetes Hardening Highlights
-- **Non-Root Security Contexts:** Every pod runs with `runAsNonRoot: true`, explicit non-zero UIDs (`1000` for Streamlit app, `10001` for OTel Collector/Tempo, `65534` for Prometheus, `472` for Grafana), `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`, and `capabilities.drop: ["ALL"]`.
-- **Resource Requests & Limits + Probes:** Every container defines CPU/memory requests & limits and HTTP `readinessProbe` + `livenessProbe` checks (`/_stcore/health`, `/api/health`, `/-/ready`, `/ready`, and OTel `health_check` `:13133`).
+- **Non-Root Security Contexts:** Every pod and DaemonSet runs with `runAsNonRoot: true`, explicit non-zero UIDs (`1000` for Streamlit app, `10001` for OTel Collector/Tempo, `65534` for Prometheus, `kube-state-metrics`, and `node-exporter`, `472` for Grafana), `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`, and `capabilities.drop: ["ALL"]`.
+- **Cluster & Node Observability:** Deploys `kube-state-metrics` with least-privilege read-only `ClusterRole` RBAC, a `node-exporter` `DaemonSet` tolerating `control-plane` `NoSchedule` taints across all cluster nodes, and Prometheus Kubernetes SD scraping for `kube-state-metrics`, `node-exporter`, kubelet `/metrics/resource`, and kubelet `/metrics/cadvisor`.
+- **Resource Requests & Limits + Probes:** Every container defines CPU/memory requests & limits and HTTP `readinessProbe` + `livenessProbe` checks (`/_stcore/health`, `/api/health`, `/-/ready`, `/ready`, `/livez`, and OTel `health_check` `:13133`).
 - **Persistent SQLite History:** Enabled by default via a `1Gi` `PersistentVolumeClaim` mounted at `/app/.data` (`AI_SEARCH_HISTORY_BACKEND=local`), with optional BigQuery mode configurable via `app.config.historyBackend=bigquery`.
 
 ### Troubleshooting

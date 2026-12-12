@@ -160,6 +160,12 @@ observability:
       pullPolicy: IfNotPresent
     service:
       port: 9090
+    clusterMonitoring:
+      enabled: true
+      kubeStateMetrics: true
+      kubeletResource: true
+      kubeletCadvisor: true
+      nodeExporter: true
     podSecurityContext:
       runAsNonRoot: true
       runAsUser: 65534
@@ -180,6 +186,63 @@ observability:
       limits:
         cpu: 500m
         memory: 512Mi
+
+  kubeStateMetrics:
+    enabled: true
+    image:
+      repository: registry.k8s.io/kube-state-metrics/kube-state-metrics
+      tag: "v2.13.0"
+      pullPolicy: IfNotPresent
+    service:
+      httpPort: 8080
+      telemetryPort: 8081
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 250m
+        memory: 256Mi
+
+  nodeExporter:
+    enabled: true
+    image:
+      repository: prom/node-exporter
+      tag: "v1.8.2"
+      pullPolicy: IfNotPresent
+    service:
+      port: 9100
+    podSecurityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      runAsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
 
   grafana:
     enabled: true

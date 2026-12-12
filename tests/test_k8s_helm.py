@@ -1,7 +1,8 @@
-"""Tests for local Kubernetes (kind) Helm chart and orchestration script."""
+"""Tests for local Kubernetes (Docker Desktop / kind) Helm chart and orchestration script."""
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -43,6 +44,7 @@ def test_helm_chart_files_and_no_committed_secrets() -> None:
     assert (CHART_DIR / "Chart.yaml").is_file()
     assert (CHART_DIR / "values.yaml").is_file()
     assert (CHART_DIR / "dashboards" / "ai_search_journey_dashboard.json").is_file()
+    assert (CHART_DIR / "dashboards" / "kubernetes_cluster_overview.json").is_file()
 
     secret_patterns = [
         re.compile(r"AIza[0-9A-Za-z_-]{20,}"),
@@ -69,12 +71,23 @@ def test_helm_lint_passes() -> None:
     assert res.returncode == 0, f"helm lint failed:\n{res.stdout}\n{res.stderr}"
 
 
-def test_helm_renders_deployments_probes_resources_and_non_root_security() -> None:
-    """Verify all 5 deployments include probes, resource limits, and non-root securityContext."""
+def test_helm_renders_deployments_daemonset_probes_resources_and_non_root_security() -> None:
+    """Verify deployments and node-exporter daemonset include probes, limits, and non-root."""
     docs = _render_helm_manifests("--set", "namespace.create=true")
 
     kinds = {d.get("kind") for d in docs}
-    assert {"Namespace", "ConfigMap", "PersistentVolumeClaim", "Deployment", "Service"} <= kinds
+    expected_kinds = {
+        "Namespace",
+        "ServiceAccount",
+        "ClusterRole",
+        "ClusterRoleBinding",
+        "ConfigMap",
+        "PersistentVolumeClaim",
+        "Deployment",
+        "DaemonSet",
+        "Service",
+    }
+    assert expected_kinds <= kinds
 
     deployments = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "Deployment"}
     expected_deployments = {
@@ -82,12 +95,17 @@ def test_helm_renders_deployments_probes_resources_and_non_root_security() -> No
         "otel-collector",
         "tempo",
         "prometheus",
+        "kube-state-metrics",
         "grafana",
     }
     assert expected_deployments == set(deployments.keys())
 
-    for name, deploy in deployments.items():
-        pod_spec = deploy["spec"]["template"]["spec"]
+    daemonsets = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "DaemonSet"}
+    assert set(daemonsets.keys()) == {"node-exporter"}
+
+    workloads: dict[str, dict[str, Any]] = {**deployments, **daemonsets}
+    for name, workload in workloads.items():
+        pod_spec = workload["spec"]["template"]["spec"]
         pod_sec = pod_spec.get("securityContext", {})
         assert pod_sec.get("runAsNonRoot") is True, f"{name} missing runAsNonRoot=true"
         assert pod_sec.get("runAsUser", 0) > 0, f"{name} must run as non-zero UID"
@@ -122,6 +140,64 @@ def test_helm_renders_deployments_probes_resources_and_non_root_security() -> No
     )
     assert app_cm["data"]["OTEL_EXPORTER_OTLP_ENDPOINT"] == "http://otel-collector:4318"
     assert app_cm["data"]["AI_SEARCH_HISTORY_BACKEND"] == "local"
+
+
+def test_prometheus_scrapes_kube_state_metrics_and_node_metrics() -> None:
+    """Verify Prometheus config includes kube-state-metrics and node-level scrape jobs."""
+    docs = _render_helm_manifests()
+    prom_cm = next(
+        d
+        for d in docs
+        if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "prometheus-config"
+    )
+    prom_cfg = yaml.safe_load(prom_cm["data"]["prometheus.yml"])
+    job_names = {j["job_name"] for j in prom_cfg["scrape_configs"]}
+    assert {
+        "otel-collector",
+        "prometheus",
+        "tempo",
+        "kube-state-metrics",
+        "kubernetes-node-exporter",
+        "kubernetes-nodes-resource",
+        "kubernetes-nodes-cadvisor",
+    } <= job_names
+
+
+def test_kubernetes_cluster_overview_dashboard_provisioned() -> None:
+    """Verify 'Kubernetes Cluster Overview' Grafana dashboard is provisioned with key panels."""
+    dashboard_path = CHART_DIR / "dashboards" / "kubernetes_cluster_overview.json"
+    dashboard = json.loads(dashboard_path.read_text(encoding="utf-8"))
+
+    assert dashboard["title"] == "Kubernetes Cluster Overview"
+    assert dashboard["uid"] == "kubernetes-cluster-overview"
+
+    panel_titles = {p.get("title", "") for p in dashboard["panels"]}
+    assert "Total Nodes" in panel_titles
+    assert "Ready Nodes" in panel_titles
+    assert "Cluster Nodes — Names, Roles, Readiness & Versions" in panel_titles
+    assert "Node CPU Utilization (%)" in panel_titles
+    assert "Node Memory Utilization (%)" in panel_titles
+    assert "Pod Count by Node" in panel_titles
+    assert "Pod Status by Phase" in panel_titles
+
+    all_exprs = " ".join(
+        t.get("expr", "")
+        for p in dashboard["panels"]
+        for t in p.get("targets", [])
+    )
+    assert "kube_node_info" in all_exprs
+    assert "kube_node_status_condition" in all_exprs
+    assert "kube_pod_info" in all_exprs
+    assert "kube_pod_status_phase" in all_exprs
+
+    docs = _render_helm_manifests()
+    gf_cm = next(
+        d
+        for d in docs
+        if d.get("kind") == "ConfigMap" and d["metadata"]["name"] == "grafana-dashboards"
+    )
+    assert "ai_search_journey_dashboard.json" in gf_cm["data"]
+    assert "kubernetes_cluster_overview.json" in gf_cm["data"]
 
 
 def test_helm_optional_pvc_can_be_disabled() -> None:

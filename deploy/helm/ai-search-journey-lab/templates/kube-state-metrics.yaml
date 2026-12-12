@@ -1,0 +1,193 @@
+{{- if and .Values.observability.enabled .Values.observability.kubeStateMetrics.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-state-metrics
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kube-state-metrics
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "ai-search-journey-lab.fullname" . }}-kube-state-metrics
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kube-state-metrics
+rules:
+  - apiGroups: [""]
+    resources:
+      - configmaps
+      - secrets
+      - nodes
+      - pods
+      - services
+      - serviceaccounts
+      - resourcequotas
+      - replicationcontrollers
+      - limitranges
+      - persistentvolumeclaims
+      - persistentvolumes
+      - namespaces
+      - endpoints
+    verbs: ["list", "watch"]
+  - apiGroups: ["apps"]
+    resources:
+      - statefulsets
+      - daemonsets
+      - deployments
+      - replicasets
+    verbs: ["list", "watch"]
+  - apiGroups: ["batch"]
+    resources:
+      - cronjobs
+      - jobs
+    verbs: ["list", "watch"]
+  - apiGroups: ["autoscaling"]
+    resources:
+      - horizontalpodautoscalers
+    verbs: ["list", "watch"]
+  - apiGroups: ["authentication.k8s.io"]
+    resources:
+      - tokenreviews
+    verbs: ["create"]
+  - apiGroups: ["authorization.k8s.io"]
+    resources:
+      - subjectaccessreviews
+    verbs: ["create"]
+  - apiGroups: ["policy"]
+    resources:
+      - poddisruptionbudgets
+    verbs: ["list", "watch"]
+  - apiGroups: ["certificates.k8s.io"]
+    resources:
+      - certificatesigningrequests
+    verbs: ["list", "watch"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources:
+      - endpointslices
+    verbs: ["list", "watch"]
+  - apiGroups: ["storage.k8s.io"]
+    resources:
+      - storageclasses
+      - volumeattachments
+    verbs: ["list", "watch"]
+  - apiGroups: ["admissionregistration.k8s.io"]
+    resources:
+      - mutatingwebhookconfigurations
+      - validatingwebhookconfigurations
+    verbs: ["list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources:
+      - networkpolicies
+      - ingressclasses
+      - ingresses
+    verbs: ["list", "watch"]
+  - apiGroups: ["coordination.k8s.io"]
+    resources:
+      - leases
+    verbs: ["list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources:
+      - clusterrolebindings
+      - clusterroles
+      - rolebindings
+      - roles
+    verbs: ["list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ include "ai-search-journey-lab.fullname" . }}-kube-state-metrics
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kube-state-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ include "ai-search-journey-lab.fullname" . }}-kube-state-metrics
+subjects:
+  - kind: ServiceAccount
+    name: kube-state-metrics
+    namespace: {{ include "ai-search-journey-lab.namespace" . }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-state-metrics
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kube-state-metrics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: kube-state-metrics
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
+        app.kubernetes.io/component: kube-state-metrics
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      serviceAccountName: kube-state-metrics
+      automountServiceAccountToken: true
+      securityContext:
+        {{- toYaml .Values.observability.kubeStateMetrics.podSecurityContext | nindent 8 }}
+      containers:
+        - name: kube-state-metrics
+          image: "{{ .Values.observability.kubeStateMetrics.image.repository }}:{{ .Values.observability.kubeStateMetrics.image.tag }}"
+          imagePullPolicy: {{ .Values.observability.kubeStateMetrics.image.pullPolicy }}
+          args:
+            - "--port={{ .Values.observability.kubeStateMetrics.service.httpPort }}"
+            - "--telemetry-port={{ .Values.observability.kubeStateMetrics.service.telemetryPort }}"
+            - "--metric-labels-allowlist=nodes=[node-role.kubernetes.io/control-plane,node-role.kubernetes.io/worker,kubernetes.io/role,kubernetes.io/arch,kubernetes.io/os]"
+          securityContext:
+            {{- toYaml .Values.observability.kubeStateMetrics.securityContext | nindent 12 }}
+          ports:
+            - name: http-metrics
+              containerPort: {{ .Values.observability.kubeStateMetrics.service.httpPort }}
+            - name: telemetry
+              containerPort: {{ .Values.observability.kubeStateMetrics.service.telemetryPort }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: telemetry
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http-metrics
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.observability.kubeStateMetrics.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kube-state-metrics
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: kube-state-metrics
+spec:
+  type: ClusterIP
+  ports:
+    - name: http-metrics
+      port: {{ .Values.observability.kubeStateMetrics.service.httpPort }}
+      targetPort: http-metrics
+    - name: telemetry
+      port: {{ .Values.observability.kubeStateMetrics.service.telemetryPort }}
+      targetPort: telemetry
+  selector:
+    app.kubernetes.io/component: kube-state-metrics
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

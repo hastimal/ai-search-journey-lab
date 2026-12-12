@@ -61,6 +61,8 @@ metadata:
 data:
   ai_search_journey_dashboard.json: |
 {{- .Files.Get "dashboards/ai_search_journey_dashboard.json" | nindent 4 }}
+  kubernetes_cluster_overview.json: |
+{{- .Files.Get "dashboards/kubernetes_cluster_overview.json" | nindent 4 }}
 ---
 apiVersion: apps/v1
 kind: Deployment

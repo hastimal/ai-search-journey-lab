@@ -1,0 +1,129 @@
+{{- if and .Values.observability.enabled .Values.observability.nodeExporter.enabled }}
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-exporter
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: node-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: node-exporter
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
+        app.kubernetes.io/component: node-exporter
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      hostPID: true
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+        - operator: Exists
+          effect: NoExecute
+      securityContext:
+        {{- toYaml .Values.observability.nodeExporter.podSecurityContext | nindent 8 }}
+      containers:
+        - name: node-exporter
+          image: "{{ .Values.observability.nodeExporter.image.repository }}:{{ .Values.observability.nodeExporter.image.tag }}"
+          imagePullPolicy: {{ .Values.observability.nodeExporter.image.pullPolicy }}
+          args:
+            - "--path.procfs=/host/proc"
+            - "--path.sysfs=/host/sys"
+            - "--path.rootfs=/host/root"
+            - "--web.listen-address=0.0.0.0:{{ .Values.observability.nodeExporter.service.port }}"
+            - "--collector.filesystem.mount-points-exclude=^/(dev|proc|sys|var/lib/docker/.+|var/lib/kubelet/.+)($|/)"
+            - "--no-collector.arp"
+            - "--no-collector.bcache"
+            - "--no-collector.bonding"
+            - "--no-collector.btrfs"
+            - "--no-collector.conntrack"
+            - "--no-collector.edac"
+            - "--no-collector.entropy"
+            - "--no-collector.fibrechannel"
+            - "--no-collector.hwmon"
+            - "--no-collector.infiniband"
+            - "--no-collector.ipvs"
+            - "--no-collector.mdadm"
+            - "--no-collector.nfs"
+            - "--no-collector.nfsd"
+            - "--no-collector.nvme"
+            - "--no-collector.powersupplyclass"
+            - "--no-collector.rapl"
+            - "--no-collector.schedstat"
+            - "--no-collector.sockstat"
+            - "--no-collector.softnet"
+            - "--no-collector.tapestats"
+            - "--no-collector.thermal_zone"
+            - "--no-collector.timex"
+            - "--no-collector.udp_queues"
+            - "--no-collector.xfs"
+            - "--no-collector.zfs"
+          securityContext:
+            {{- toYaml .Values.observability.nodeExporter.securityContext | nindent 12 }}
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.observability.nodeExporter.service.port }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: metrics
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.observability.nodeExporter.resources | nindent 12 }}
+          volumeMounts:
+            - name: proc
+              mountPath: /host/proc
+              readOnly: true
+            - name: sys
+              mountPath: /host/sys
+              readOnly: true
+            - name: root
+              mountPath: /host/root
+              mountPropagation: HostToContainer
+              readOnly: true
+      volumes:
+        - name: proc
+          hostPath:
+            path: /proc
+        - name: sys
+          hostPath:
+            path: /sys
+        - name: root
+          hostPath:
+            path: /
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: node-exporter
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: node-exporter
+spec:
+  clusterIP: None
+  ports:
+    - name: metrics
+      port: {{ .Values.observability.nodeExporter.service.port }}
+      targetPort: metrics
+  selector:
+    app.kubernetes.io/component: node-exporter
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}
