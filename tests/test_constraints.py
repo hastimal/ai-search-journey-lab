@@ -425,3 +425,31 @@ def test_indian_restaurant_scenario_supported_and_unknown() -> None:
     )
     assert elig_generic.status == ConstraintStatus.UNKNOWN
 
+
+def test_wifi_constraint_matches_hyphenated_and_non_breaking_hyphen() -> None:
+    """Verify Wi-Fi (including U+2011 non-breaking hyphen) matches 'wifi' or 'wi-fi' claims."""
+    ev = [
+        Evidence(
+            candidate_id="c1",
+            attribute="search_grounding_finding",
+            claim="Offers fast free Wi-Fi and large tables for groups.",
+            source=EvidenceSource.GOOGLE_SEARCH,
+            fanout_task_id="F3",
+        )
+    ]
+    res_nb_hyphen = _evaluate_qualitative_constraint("Wi\u2011Fi", ev)
+    assert res_nb_hyphen.status == ConstraintStatus.SUPPORTED
+
+    ev_plain = [
+        Evidence(
+            candidate_id="c1",
+            attribute="search_grounding_finding",
+            claim="Free wifi available for customers.",
+            source=EvidenceSource.GOOGLE_SEARCH,
+            fanout_task_id="F3",
+        )
+    ]
+    res_plain = _evaluate_qualitative_constraint("Wi\u2011Fi", ev_plain)
+    assert res_plain.status == ConstraintStatus.SUPPORTED
+
+

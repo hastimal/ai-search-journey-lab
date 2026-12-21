@@ -1,0 +1,173 @@
+{{- if and .Values.observability.enabled .Values.observability.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-provisioning
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+data:
+  datasources.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        access: proxy
+        url: http://prometheus:{{ .Values.observability.prometheus.service.port }}
+        isDefault: true
+        editable: false
+      - name: Tempo
+        type: tempo
+        uid: tempo
+        access: proxy
+        url: http://tempo:{{ .Values.observability.tempo.service.httpPort }}
+        isDefault: false
+        editable: false
+        jsonData:
+          tracesToMetrics:
+            datasourceUid: prometheus
+            tags: [{ key: "service.name", value: "service" }]
+            queries:
+              - name: "Request Rate"
+                query: "sum(rate(ai_search_journey_requests_total{$$__tags}[1m]))"
+          serviceMap:
+            datasourceUid: prometheus
+          search:
+            hide: false
+          nodeGraph:
+            enabled: true
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: "AI Search Journey Dashboards"
+        orgId: 1
+        folder: ""
+        type: file
+        disableDeletion: false
+        editable: true
+        options:
+          path: /etc/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+data:
+  ai_search_journey_dashboard.json: |
+{{- .Files.Get "dashboards/ai_search_journey_dashboard.json" | nindent 4 }}
+  kubernetes_cluster_overview.json: |
+{{- .Files.Get "dashboards/kubernetes_cluster_overview.json" | nindent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: grafana
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        checksum/dashboards: {{ (.Files.Get "dashboards/ai_search_journey_dashboard.json") | sha256sum | trunc 32 }}-{{ (.Files.Get "dashboards/kubernetes_cluster_overview.json") | sha256sum | trunc 32 }}
+      labels:
+        {{- include "ai-search-journey-lab.labels" . | nindent 8 }}
+        app.kubernetes.io/component: grafana
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.observability.grafana.podSecurityContext | nindent 8 }}
+      containers:
+        - name: grafana
+          image: "{{ .Values.observability.grafana.image.repository }}:{{ .Values.observability.grafana.image.tag }}"
+          imagePullPolicy: {{ .Values.observability.grafana.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.observability.grafana.securityContext | nindent 12 }}
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              value: {{ .Values.observability.grafana.adminUser | quote }}
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              value: {{ .Values.observability.grafana.adminPassword | quote }}
+            - name: GF_USERS_ALLOW_SIGN_UP
+              value: "false"
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: {{ .Values.observability.grafana.anonymousEnabled | quote }}
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: {{ .Values.observability.grafana.anonymousOrgRole | quote }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.observability.grafana.service.port }}
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 8
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.observability.grafana.resources | nindent 12 }}
+          volumeMounts:
+            - name: provisioning-datasources
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+              readOnly: true
+            - name: provisioning-dashboards
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+              readOnly: true
+            - name: dashboard-json
+              mountPath: /etc/grafana/dashboards
+              readOnly: true
+            - name: grafana-data
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: provisioning-datasources
+          configMap:
+            name: grafana-provisioning
+        - name: provisioning-dashboards
+          configMap:
+            name: grafana-provisioning
+        - name: dashboard-json
+          configMap:
+            name: grafana-dashboards
+        - name: grafana-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: {{ include "ai-search-journey-lab.namespace" . }}
+  labels:
+    {{- include "ai-search-journey-lab.labels" . | nindent 4 }}
+    app.kubernetes.io/component: grafana
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: {{ .Values.observability.grafana.service.port }}
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: grafana
+    app.kubernetes.io/instance: {{ .Release.Name }}
+{{- end }}

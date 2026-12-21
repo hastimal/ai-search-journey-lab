@@ -1,6 +1,70 @@
 # AI Search Journey Lab
 
-> A transparent reference implementation for understanding how an AI-powered search journey can move from user intent → query fan-out → retrieval → grounding → evidence → deterministic constraint evaluation → ranking → grounded recommendations.
+[![PyPI version](https://img.shields.io/pypi/v/ai-search-journey-lab?color=blue&label=PyPI)](https://pypi.org/project/ai-search-journey-lab/)
+[![Python 3.12+](https://img.shields.io/pypi/pyversions/ai-search-journey-lab)](https://pypi.org/project/ai-search-journey-lab/)
+[![CI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/ci.yml)
+[![Publish to PyPI](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/workflow.yml/badge.svg)](https://github.com/hastimal/ai-search-journey-lab/actions/workflows/workflow.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-green.svg)](https://github.com/hastimal/ai-search-journey-lab/blob/main/LICENSE)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-hastimal%2Fai--search--journey--lab-181717?logo=github)](https://github.com/hastimal/ai-search-journey-lab)
+
+> A transparent, observable reference implementation for understanding how an AI-powered search journey moves from **user intent → query fan-out → multi-source retrieval → web grounding → evidence aggregation → deterministic constraint evaluation → explainable ranking → grounded recommendations**, with **AI Visibility analytics (V3/V4)**, **Google ADK + MCP**, and **OpenTelemetry / AgentOps observability (V5)**.
+
+---
+
+## Quick Start (`pip install` / `uvx`)
+
+### Prerequisites
+- **Python 3.12+**
+- **API Keys** (exported in your shell or placed in a local `.env` file):
+  - `GEMINI_API_KEY` — Gemini API key (Google AI Studio / Google GenAI)
+  - `GOOGLE_MAPS_API_KEY` — Google Maps Platform key with **Places API (New)** and **Maps Static API** enabled
+- **Docker & Docker Compose** *(optional)* — only needed if you want to run the local Grafana, Prometheus, and Tempo observability stack alongside in-memory OpenTelemetry.
+
+### 1. Install or Run Instantly from PyPI
+
+```bash
+# Install into a virtual environment
+pip install ai-search-journey-lab
+
+# Optional BigQuery cloud-history support
+pip install "ai-search-journey-lab[bigquery]"
+```
+
+Configure your API keys:
+
+```bash
+export GEMINI_API_KEY="your_gemini_api_key"
+export GOOGLE_MAPS_API_KEY="your_google_maps_api_key"
+```
+
+Launch with the installed CLI (or directly via `uvx` with zero global install):
+
+```bash
+# Print all local commands and service URLs
+ai-search-journey-lab info
+# or with uvx:
+uvx ai-search-journey-lab info
+
+# Launch the Streamlit Search Journey Inspector UI (http://localhost:8502)
+ai-search-journey-lab ui
+# or with uvx:
+uvx ai-search-journey-lab ui
+
+# Launch the interactive Google ADK Web UI (http://127.0.0.1:8000)
+ai-search-journey-lab adk-web
+```
+
+### 2. Local Service URLs
+
+| Service | Local URL | How to Start / Notes |
+| :--- | :--- | :--- |
+| **Streamlit Journey Inspector (V1–V5)** | http://localhost:8502 | `ai-search-journey-lab ui` (or `python scripts/run_app_locally.py`) |
+| **Google ADK Web UI (`root_agent`)** | http://127.0.0.1:8000 | `ai-search-journey-lab adk-web` (or `uv run adk web .`) |
+| **Grafana UI** | http://localhost:3000 | `docker compose -f docker-compose.observability.yml up -d` |
+| **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps overview |
+| **Grafana Tempo Explore** | http://localhost:3000/explore | Distributed OpenTelemetry trace waterfalls |
+| **Prometheus UI** | http://localhost:9090 | Stage request rates, latency histograms & error counters |
+| **OTLP HTTP Collector** | `http://localhost:4318` | Set `OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4318"` |
 
 ---
 
@@ -41,49 +105,29 @@ User Intent ──▶ Query Fan-Out ──▶ Multi-Source Retrieval ──▶ G
 
 ---
 
-## 2. Demo
+## 2. Visual Walkthrough & Architecture
 
-The Journey Inspector makes the complete AI search journey visible across dedicated operational stages: **Search to Decision [V1]**, **Journey Analysis [V2]**, **AI Visibility [V3]**, and **AI Visibility Agent [V4]**.
+The Journey Inspector makes the complete AI search journey visible across dedicated operational stages: **Search to Decision [V1]**, **Journey Analysis [V2]**, **AI Visibility [V3]**, **AI Visibility Agent [V4]**, and **Observability [V5]**.
 
 > **Important Scope & Architecture Note:**
-> - **Local & Public Demos use Session Only (In-Memory):** In-memory storage is the default mode for local development, Streamlit exploration, and public demos without cloud database setup.
-> - **Optional BigQuery History:** Persistent historical analysis, cross-run analytics, and multi-journey brand tracking can be enabled separately by configuring Google Cloud BigQuery.
+> - **Local & Public Demos:** Run locally with zero external cloud dependencies (in-memory session mode or persistent local SQLite history in `.data/visibility_history.db`).
+> - **Optional BigQuery History:** Persistent cloud analytics and cross-run brand tracking can be enabled separately by configuring Google Cloud BigQuery.
 > - **Educational Reference Implementation:** This open-source lab teaches observable, multi-step search-agent design patterns (retrieval provenance, deterministic constraint evaluation, explainable ranking, and visibility analytics). It **does not** recreate proprietary Google Search backend systems, Google AI Overviews, or Google AI Mode.
 
-### Stage 1: Search to Decision [V1]
-*End-to-end user journey showing intent extraction, query fan-out, multi-source retrieval, constraint verification, static map preview, and grounded recommendations.*
+### Grounded Local-Search Architecture
+*End-to-end flow combining Gemini intent extraction, dynamic query fan-out, Google Places API (New), Google Search Grounding, deterministic constraint scoring, and grounded top-3 synthesis.*
 
-![Search to Decision V1](assets/screenshots/v1-search-to-decision.png)
+![Grounded Local-Search Architecture showing Gemini intent extraction, query fan-out across Google Places and Google Search Grounding, deterministic ranking, and top-3 recommendations](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/architecture-overview.png)
 
-### Stage 2: Journey Analysis [V2]
-*Deep-dive analysis tracking candidate retrieval provenance, transparent score breakdowns (hard points, preferences, proximity, quality), and deterministic rank movement ($\Delta$).*
+### Streamlit Search Journey Inspector UI [V1–V5]
+*Interactive search journey workspace visualizing intent extraction, static map markers (A, B, C), deterministic candidate scores, verified vs. unverified constraints, and grounded final recommendations.*
 
-![Journey Analysis V2](assets/screenshots/v2-journey-analysis.png)
+![Streamlit Search Journey Inspector UI displaying static map preview, ranked top-3 coffee shop candidates with scores and provenance, and grounded final answer](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/streamlit-search-journey-ui.png)
 
-### Stage 3: AI Visibility [V3] — Configuration
-*Target brand configuration with optional domain/alias matching, candidate competitor selection, and custom competitor additions.*
+### Google ADK & MCP Conversational Agent UI [V4]
+*Read-only conversational intelligence powered by Google ADK and Model Context Protocol (MCP) tools over persisted local SQLite or BigQuery visibility history.*
 
-![AI Visibility V3 Configuration](assets/screenshots/v3-visibility-configuration.png)
-
-### Stage 3: AI Visibility [V3] — Results & Share of Voice
-*Multi-metric visibility dashboard reporting Brand Presence, Narrative Mention Rate, Recommendation Rate, Owned Citation Rate, and Share of Voice (SOV) against competitors.*
-
-![AI Visibility V3 Results](assets/screenshots/v3-visibility-results.png)
-
-### Stage 3: AI Visibility [V3] — Interactive Dashboard
-*V3 AI Visibility — configure a target and competitors, run an analysis, and persist optional BigQuery history.*
-
-![V3 AI Visibility GUI](assets/screenshots/v3_visibility_gui.png)
-
-### Stage 4: AI Visibility Agent [V4] — Console Interface
-*V4 AI Visibility Agent — read-only conversational interface grounded in persisted BigQuery visibility history.*
-
-![V4 AI Visibility Agent UI](assets/screenshots/v4_ai_visibility_agent_ui.png)
-
-### Stage 4: AI Visibility Agent [V4] — Grounded Analysis
-*V4 grounded analysis — Gemini uses Google ADK and MCP read-only tools to compare brands, citations, fan-out gaps, and available history.*
-
-![V4 AI Visibility Agent Grounded Analysis](assets/screenshots/v4_ai_visibility_agent.png)
+![AI Visibility Agent V4 console powered by Google ADK and MCP read-only analytics tools](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/adk-visibility-agent-ui.png)
 
 ---
 
@@ -132,9 +176,29 @@ The pipeline operates on arbitrary local discovery questions without hardcoded l
 - **Extracted Intent:** Category: `Indian restaurant`, Reference Location: `Trinity University`, Group Size: `8`, Open After: `21:00`, Hard Constraints: `[open after 9pm, group capacity 8, vegetarian options]`.
 - **Classification:** `commercial`, `local_discovery`.
 
+### Scenario 3 — Beacon / Hudson Valley Suggested Demo Prompt *(Optional Preset — Not App Default)*
+Selectable from **Quick Demo Presets → `Coffee Shop @ Beacon, NY (Hudson Valley Demo)`** (while `Coffee Shop @ Geekdom` remains the default query):
+```text
+"Find the best quiet coffee shop near Beacon, NY for six people, with Wi‑Fi and group seating, open after 8 PM. Compare the top three and recommend one."
+```
+- **Extracted Intent:** Category: `coffee shop`, Reference Location: `Beacon, NY`, Group Size: `6`, Open After: `20:00`, Hard Constraints: `[Wi-Fi, group seating]`, Preferences: `[quiet]`, Requested Result Count: `3`.
+- **Workflow Exercised:** Triggers multi-query fan-out across Google Places API (New) and Google Search Grounding, multi-source evidence & citation aggregation, deterministic constraint scoring (`SUPPORTED` / `UNKNOWN` / `NOT_SATISFIED`), top-3 comparison, static map markers (`A`, `B`, `C`), and a grounded recommendation.
+
+### Scenario 4 — UOC Barcelona DevFest Demo Prompt *(Optional Preset — Not App Default)*
+Selectable from **Quick Demo Presets → `Barcelona Coffee Shop Search`** (while `Coffee Shop @ Geekdom` remains the default query):
+```text
+"Find a quiet coffee shop near UOC campus in Barcelona for six people, with Wi‑Fi and group seating, open after 8 PM. Compare the top three and recommend one."
+```
+- **Extracted Intent:** Category: `coffee shop`, Reference Location: `UOC campus in Barcelona`, Group Size: `6`, Open After: `20:00`, Hard Constraints: `[Wi-Fi, group seating]`, Preferences: `[quiet]`, Requested Result Count: `3`.
+- **Workflow Exercised:** Exercises query fan-out, Google Search Grounding, Google Places/Maps local results, deterministic constraint evaluation, top-3 ranking comparison, grounded recommendation, and full OpenTelemetry execution traces.
+
 ---
 
 ## 5. Architecture
+
+See the [architecture guide](docs/ARCHITECTURE.md) for the query lifecycle,
+source-code map, evidence contracts, V3/V4 visibility, observability and
+deployment boundaries.
 
 ```text
                                               User Question
@@ -379,7 +443,7 @@ ai-search-journey-lab/
 
 ```bash
 # 1. Clone repository
-git clone https://github.com/hastimal.jangid/ai-search-journey-lab.git
+git clone https://github.com/hastimal/ai-search-journey-lab.git
 cd ai-search-journey-lab
 
 # 2. Create and activate virtual environment
@@ -504,9 +568,6 @@ The **Observability [V5]** tab provides deep runtime inspection directly within 
 - **Span Execution Trace:** Hierarchical tree with microsecond timing, status badges, sanitized attributes, and error capture.
 - **AgentOps Navigation:** Direct action buttons to open the local Grafana Dashboard and Tempo Explore.
 
-![V5 OpenTelemetry Observability](assets/screenshots/v5_ai_visibility_opentelemetry.png)
-*Figure: In-app Observability [V5] tab showing OpenTelemetry execution timeline, span hierarchy, and status metrics.*
-
 #### 2. Grafana AgentOps Dashboard & Metrics
 
 The provisioned Grafana dashboard (`AI Search Journey — Observability Overview`) correlates metrics, throughput, latency, and distributed traces:
@@ -515,7 +576,7 @@ The provisioned Grafana dashboard (`AI Search Journey — Observability Overview
 - **Average Duration by Stage:** Moving latency averages calculated from duration sums and counts.
 - **V4 AgentOps Trace Table:** Dedicated TraceQL panel filtered to `workflow.stage = v4` with deep links into Tempo waterfalls.
 
-![V5 Grafana AgentOps Observability](assets/screenshots/v5_ai_visibility_grafana_observability.png)
+![Grafana AgentOps Observability Dashboard showing V1, V3, and V4 execution volumes, Prometheus stage throughput and latency charts, and Tempo TraceQL traces](https://raw.githubusercontent.com/hastimal/ai-search-journey-lab/main/docs/images/grafana-observability-dashboard.png)
 *Figure: Auto-provisioned Grafana AgentOps dashboard correlating Prometheus metrics, stage throughput, and Tempo traces.*
 
 #### 3. V4 AgentOps Trace Hierarchy
@@ -560,6 +621,7 @@ streamlit run src/ai_search_journey/app.py
 | Service | URL | Purpose |
 | :--- | :--- | :--- |
 | **Streamlit App** | [http://localhost:8502](http://localhost:8502) (or `8501`) | Journey Inspector & Observability [V5] UI |
+| **Google ADK Web UI** | [http://127.0.0.1:8000](http://127.0.0.1:8000) | Interactive ADK Web console (`ai-search-journey-lab adk-web`) |
 | **Grafana** | [http://localhost:3000](http://localhost:3000) | Observability UI (`admin` / `admin` or anonymous) |
 | **Grafana AgentOps Dashboard** | [http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview](http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview) | Overview dashboard for V1–V4 stages |
 | **Tempo Explore** | [http://localhost:3000/explore](http://localhost:3000/explore) | Distributed trace exploration |
@@ -578,19 +640,54 @@ OTEL_METRICS_ENABLED=true
 GRAFANA_URL="http://localhost:3000"
 ```
 
-For complete architectural details, configuration files, and troubleshooting, see the [Bonus-B Dockerized Observability Guide](docs/bonus-b-dockerized-observability.md).
+For complete architectural details, configuration files, and troubleshooting, see the [Bonus-B Dockerized Observability Guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/docs/bonus-b-dockerized-observability.md).
 
 ---
 
 ### AI Visibility Agent [V4] (Read-Only Conversational Agent)
 
-The **V4 AI Visibility Agent** provides a natural language conversational interface over persisted V3 BigQuery visibility history.
+The **V4 AI Visibility Agent** provides a natural language conversational interface over persisted V3 visibility history.
 
 > [!IMPORTANT]
 > **Strict Read-Only Architecture:**
-> - V4 is an **AI Visibility Agent**, not a new scan engine. It strictly queries historical data already persisted by V3 scans in BigQuery.
-> - **No write operations:** V4 never writes to BigQuery, inserts records, or triggers new V1/V3 live scans.
-> - **Isolated execution:** Uses parameterized BigQuery queries without dynamic SQL generation.
+> - V4 is an **AI Visibility Agent**, not a new scan engine. It strictly queries historical data already persisted by V3 scans in SQLite or BigQuery.
+> - **No write operations:** V4 never writes to storage backends, inserts records, or triggers new V1/V3 live scans.
+> - **Configurable storage backend:** Supports persistent local storage via SQLite (default for local workflows) or BigQuery for cloud deployments.
+
+#### History Backend Architecture
+
+Both V3 visibility scan writes and V4 MCP analytics tools share the exact same configured backend:
+
+```mermaid
+flowchart TD
+    subgraph Local_Mode ["LOCAL MODE (AI_SEARCH_HISTORY_BACKEND=local)"]
+        V3_L[V3 Visibility Scan] --> SQLite[(Local SQLite History: .data/visibility_history.db)]
+        SQLite --> MCP_L[MCP Server]
+        MCP_L --> Agent_L[V4 AI Visibility Agent]
+        Agent_L --> Chatbot_L[Chatbot UI]
+    end
+
+    subgraph Cloud_Mode ["CLOUD MODE (AI_SEARCH_HISTORY_BACKEND=bigquery)"]
+        V3_C[V3 Visibility Scan] --> BQ[(BigQuery History: ai_search_journey_v3)]
+        BQ --> MCP_C[MCP Server]
+        MCP_C --> Agent_C[V4 AI Visibility Agent]
+        Agent_C --> Chatbot_C[Chatbot UI]
+    end
+```
+
+#### Backend Configuration Settings
+
+| Setting | Values | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `AI_SEARCH_HISTORY_BACKEND` | `local` \| `bigquery` | `local` (in local launcher) | Active backend for both V3 writing and V4/MCP reading. |
+| `LOCAL_HISTORY_DB_PATH` | File path | `.data/visibility_history.db` | Local SQLite database file location (automatically initialized). |
+| `BIGQUERY_PROJECT` | GCP Project ID | `None` | Google Cloud project ID (required if `bigquery` is selected). |
+| `BIGQUERY_DATASET` | Dataset ID | `ai_search_journey_v3` | BigQuery dataset containing fact tables. |
+| `BIGQUERY_LOCATION` | Region | `US` | BigQuery dataset location. |
+
+- **Local Backend (`local`):** Automatically initializes schema on first write/read in `.data/visibility_history.db`. Survives application restarts and is shared seamlessly between Streamlit and MCP subprocesses without requiring BigQuery or GCP credentials.
+- **Clearing Local History:** Simply delete `.data/visibility_history.db` (e.g. `rm -rf .data/`). It will be recreated cleanly on the next scan.
+- **BigQuery Backend (`bigquery`):** Explicitly queries Google Cloud BigQuery. If the configured dataset or credentials are unavailable, actionable error messages are returned without silent fallbacks or credential leakage.
 
 #### Architecture Flow
 
@@ -598,14 +695,14 @@ The **V4 AI Visibility Agent** provides a natural language conversational interf
 flowchart TD
     User([Streamlit UI Composer]) -->|Natural language question| Agent[Gemini / Google ADK Agent]
     Agent -->|Stdio JSON-RPC tool calls| MCP[Local MCP Server]
-    MCP -->|Parameterized SQL| BQ[(BigQuery V3 History)]
-    BQ -.->|Historical metrics & scan bounds| MCP
+    MCP -->|Local SQLite or BigQuery| Store[(Visibility History)]
+    Store -.->|Historical metrics & scan bounds| MCP
     MCP -.->|Structured tool results| Agent
     Agent -->|Grounded conversational answer| User
 
     subgraph Boundaries ["Strict Operational Boundaries"]
         style Boundaries fill:#1e293b,stroke:#dc2626,stroke-width:1px,stroke-dasharray: 5 5
-        B1["🔒 Read-Only Analytics (No writes to BigQuery)"]
+        B1["🔒 Read-Only Analytics (No writes from V4)"]
         B2["🚫 Isolated from V1/V3 (Cannot trigger live scans)"]
     end
 ```
@@ -646,6 +743,124 @@ Verify container health:
 ```bash
 curl http://localhost:8080/_stcore/health
 ```
+
+---
+
+## 13B. Running on Local Kubernetes (Docker Desktop / `kind` + Helm)
+
+In addition to local Python/Docker Compose and Cloud Run, the repository includes a production-quality **Helm chart** (`deploy/helm/ai-search-journey-lab/`) and a one-command **Kubernetes orchestrator** (`scripts/run_k8s_local.sh`) that works seamlessly on **Docker Desktop's multi-node Kubernetes cluster** (`docker-desktop`) as well as **`kind`**. It deploys the Streamlit app alongside an in-cluster OpenTelemetry Collector, Grafana Tempo, Prometheus, **`kube-state-metrics`**, **`node-exporter`** (DaemonSet), and Grafana (with both the AgentOps dashboard and the **"Kubernetes Cluster Overview"** dashboard pre-provisioned).
+
+### Prerequisites
+- **Docker** (running daemon, e.g., Docker Desktop with Kubernetes enabled, or `kind` `v0.20+`)
+- **`kubectl`** (`v1.28+`)
+- **`helm`** (`v3.12+` or `v4+`)
+- **`GEMINI_API_KEY`** and **`GOOGLE_MAPS_API_KEY`** exported in your shell or configured in `.env` *(injected into an in-cluster Kubernetes `Secret` at deploy time — never stored in Helm values or Git)*.
+
+### Architecture in Local Kubernetes
+
+```mermaid
+flowchart LR
+    subgraph External_Google_APIs ["External Google Cloud & AI APIs"]
+        Gemini["Gemini API & Google Search Grounding"]
+        Maps["Google Places API (New) & Static Maps"]
+    end
+
+    subgraph K8s_Cluster ["Local Kubernetes Cluster (Docker Desktop 3-Node or kind) · Namespace: ai-search-journey"]
+        Secret[("K8s Secret: ai-search-journey-secrets")]
+        CM[("ConfigMaps: app & observability")]
+        PVC[("Optional PVC: sqlite-pvc (/app/.data)")]
+
+        App["Streamlit App Pod (non-root UID 1000)"]
+        OTel["OpenTelemetry Collector (:4317 / :4318 / :8889)"]
+        Tempo["Grafana Tempo (:3200)"]
+        KSM["kube-state-metrics (:8080)"]
+        NodeExp["node-exporter DaemonSet (:9100 on all nodes)"]
+        Kubelet["Kubelet /metrics/resource & /metrics/cadvisor"]
+        Prom["Prometheus (:9090)"]
+        Grafana["Grafana (:3000)"]
+
+        Secret -.->|env secretKeyRef| App
+        CM -.->|envFrom / mounts| App
+        PVC <-->|SQLite V3/V4 history| App
+
+        App -->|OTLP HTTP JSON :4318| OTel
+        OTel -->|OTLP gRPC :4317| Tempo
+        Prom -->|Scrape :8889| OTel
+        Prom -->|Scrape :3200| Tempo
+        Prom -->|Scrape :8080| KSM
+        Prom -->|Scrape :9100| NodeExp
+        Prom -->|Scrape HTTPS| Kubelet
+        Grafana -->|PromQL :9090| Prom
+        Grafana -->|TraceQL :3200| Tempo
+    end
+
+    App <-->|HTTPS| Gemini
+    App <-->|HTTPS| Maps
+```
+
+### One-Command Quick Start
+
+```bash
+# Auto-detects active 'docker-desktop' cluster (or creates/reuses kind cluster),
+# builds local image, creates K8s Secret, deploys Helm chart (App + OTel Collector +
+# Tempo + Prometheus + kube-state-metrics + node-exporter + Grafana), and waits for Ready:
+./scripts/run_k8s_local.sh up
+```
+
+*(Optional flags: `--context docker-desktop` or `--kind` explicitly selects the target cluster; `--no-build` reuses an already built `ai-search-journey-lab:local` image; `--no-pvc` switches SQLite storage from a `PersistentVolumeClaim` to an ephemeral `emptyDir` volume).*
+
+### Port-Forward Commands & Local URLs
+
+After `bash ./scripts/run_k8s_local.sh up` completes, expose all four cluster services locally with a single command (or run individual `kubectl port-forward` commands):
+
+```bash
+# Option A: Forward App (8502), Grafana (3000), Prometheus (9090), and Tempo (3200) together
+bash ./scripts/run_k8s_local.sh port-forward
+
+# Option B: Individual kubectl port-forward commands
+kubectl -n ai-search-journey port-forward svc/ai-search-journey-lab 8502:8080 &
+kubectl -n ai-search-journey port-forward svc/grafana 3000:3000 &
+kubectl -n ai-search-journey port-forward svc/prometheus 9090:9090 &
+kubectl -n ai-search-journey port-forward svc/tempo 3200:3200 &
+```
+
+| Service | Local URL | Purpose |
+| :--- | :--- | :--- |
+| **Streamlit App (V1–V5)** | http://localhost:8502 | Search Journey Inspector, AI Visibility, and V5 Observability |
+| **Grafana UI** | http://localhost:3000 | Unified metrics & trace UI (anonymous Editor or `admin` / `admin`) |
+| **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps dashboard |
+| **Kubernetes Cluster Overview** | http://localhost:3000/d/kubernetes-cluster-overview/kubernetes-cluster-overview | Node count, readiness, names/roles, CPU & memory utilization, pod count by node, and pod status |
+| **Tempo Explore** | http://localhost:3000/explore | TraceQL search & distributed span waterfalls |
+| **Prometheus Targets** | http://localhost:9090/targets | Verify `kube-state-metrics`, `kubernetes-node-exporter`, `kubernetes-nodes-resource`, `kubernetes-nodes-cadvisor`, `otel-collector`, `prometheus`, and `tempo` scrape health |
+
+### Inspecting Status, Logs, and Teardown
+
+```bash
+# Inspect cluster nodes, Helm release, pods, daemonsets, services, and PVCs
+./scripts/run_k8s_local.sh status
+
+# Tail logs across all pods or a single component
+# (app | otel-collector | tempo | prometheus | grafana | kube-state-metrics | node-exporter)
+./scripts/run_k8s_local.sh logs
+./scripts/run_k8s_local.sh logs app -f
+
+# Uninstall Helm release and delete namespace
+./scripts/run_k8s_local.sh down
+
+# Delete the entire local kind cluster (when targeting kind)
+./scripts/run_k8s_local.sh down --kind --delete-cluster
+```
+
+### Kubernetes Hardening Highlights
+- **Non-Root Security Contexts:** Every pod and DaemonSet runs with `runAsNonRoot: true`, explicit non-zero UIDs (`1000` for Streamlit app, `10001` for OTel Collector/Tempo, `65534` for Prometheus, `kube-state-metrics`, and `node-exporter`, `472` for Grafana), `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`, and `capabilities.drop: ["ALL"]`.
+- **Cluster & Node Observability:** Deploys `kube-state-metrics` with least-privilege read-only `ClusterRole` RBAC, a `node-exporter` `DaemonSet` tolerating `control-plane` `NoSchedule` taints across all cluster nodes, and Prometheus Kubernetes SD scraping for `kube-state-metrics`, `node-exporter`, kubelet `/metrics/resource`, and kubelet `/metrics/cadvisor`.
+- **Resource Requests & Limits + Probes:** Every container defines CPU/memory requests & limits and HTTP `readinessProbe` + `livenessProbe` checks (`/_stcore/health`, `/api/health`, `/-/ready`, `/ready`, `/livez`, and OTel `health_check` `:13133`).
+- **Persistent SQLite History:** Enabled by default via a `1Gi` `PersistentVolumeClaim` mounted at `/app/.data` (`AI_SEARCH_HISTORY_BACKEND=local`), with optional BigQuery mode configurable via `app.config.historyBackend=bigquery`.
+
+### Troubleshooting
+- **`GEMINI_API_KEY is not set` / `GOOGLE_MAPS_API_KEY is not set`:** Ensure both keys are set in your `.env` file or exported in your shell before running `./scripts/run_k8s_local.sh up`.
+- **Port already in use during `kubectl port-forward`:** Stop any local Docker Compose observability containers (`docker compose -f docker-compose.observability.yml down`) or choose a different local port (e.g., `8503:8080`).
+- **Image changes not reflected:** Run `./scripts/run_k8s_local.sh up` (without `--no-build`) to rebuild `ai-search-journey-lab:local`, reload it into `kind`, and roll the deployment.
 
 ---
 
@@ -735,7 +950,7 @@ Removes the Cloud Run service and Artifact Registry container images while prese
 
 Contributions, feedback, and experiment ideas are welcome!
 
-Please refer to the complete [Contributing Guide](CONTRIBUTING.md) for step-by-step instructions on:
+Please refer to the complete [Contributing Guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/CONTRIBUTING.md) for step-by-step instructions on:
 - Prerequisites and environment setup
 - Running the Streamlit Journey Inspector and CLI demos locally
 - Running tests (`pytest`), linter (`ruff`), and static type checks (`mypy`)
@@ -769,23 +984,12 @@ Contributions are welcome. Contributors are recognized through merged pull reque
 - [Harsh Jangid](https://github.com/harshjangid1015) — OpenTelemetry and observability (V5)
 
 See the full contributor history on [GitHub](https://github.com/hastimal/ai-search-journey-lab/graphs/contributors).
----
-
-## 21. Appendix: Full Journey Analysis Trace
-
-<details>
-<summary><strong>🔍 Click to expand full-page Journey Analysis [V2] deep-dive trace</strong></summary>
-<br>
-
-![Journey Analysis Full Deep-Dive](assets/screenshots/v2-journey-analysis-full.png)
-
-</details>
 
 ---
 
-## 22. License
+## 21. License
 
-This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
+This project is licensed under the Apache License 2.0. See [LICENSE](https://github.com/hastimal/ai-search-journey-lab/blob/main/LICENSE) for details.
 
 ---
 

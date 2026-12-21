@@ -10,14 +10,20 @@ def test_app_import_success() -> None:
 
 
 def test_quick_demo_presets() -> None:
-    """Verify quick demo presets are accurately defined and include the UH and Baltimore presets."""
+    """Verify quick demo presets are defined (including UH, Baltimore, Beacon, Barcelona)."""
     from ai_search_journey.app import (
         DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY,
         DEFAULT_BALTIMORE_QUERY,
+        DEFAULT_BARCELONA_COFFEE_QUERY,
+        DEFAULT_BARCELONA_QUERY,
+        DEFAULT_BEACON_COFFEE_QUERY,
+        DEFAULT_BEACON_QUERY,
         DEFAULT_COFFEE_QUERY,
         DEFAULT_DENTIST_QUERY,
+        DEFAULT_HUDSON_VALLEY_QUERY,
         DEFAULT_INDIAN_QUERY,
         DEFAULT_PRIMARY_CARE_QUERY,
+        DEFAULT_UOC_BARCELONA_QUERY,
         DEFAULT_XAVIER_QUERY,
     )
 
@@ -38,11 +44,31 @@ def test_quick_demo_presets() -> None:
     assert DEFAULT_PRIMARY_CARE_QUERY == expected_baltimore_query
     assert DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY == expected_baltimore_query
 
+    expected_beacon_query = (
+        "Find the best quiet coffee shop near Beacon, NY for six people, "
+        "with Wi\u2011Fi and group seating, open after 8 PM. "
+        "Compare the top three and recommend one."
+    )
+    assert DEFAULT_BEACON_COFFEE_QUERY == expected_beacon_query
+    assert DEFAULT_HUDSON_VALLEY_QUERY == expected_beacon_query
+    assert DEFAULT_BEACON_QUERY == expected_beacon_query
+
+    expected_barcelona_query = (
+        "Find a quiet coffee shop near UOC campus in Barcelona for six people, "
+        "with Wi\u2011Fi and group seating, open after 8 PM. "
+        "Compare the top three and recommend one."
+    )
+    assert DEFAULT_BARCELONA_COFFEE_QUERY == expected_barcelona_query
+    assert DEFAULT_BARCELONA_QUERY == expected_barcelona_query
+    assert DEFAULT_UOC_BARCELONA_QUERY == expected_barcelona_query
+
 
 def test_render_app_preset_selection() -> None:
     """Verify selecting presets in render_app passes expected queries to user_question."""
     from ai_search_journey.app import (
         DEFAULT_BALTIMORE_QUERY,
+        DEFAULT_BARCELONA_COFFEE_QUERY,
+        DEFAULT_BEACON_COFFEE_QUERY,
         DEFAULT_COFFEE_QUERY,
         DEFAULT_DENTIST_QUERY,
         DEFAULT_INDIAN_QUERY,
@@ -56,6 +82,8 @@ def test_render_app_preset_selection() -> None:
         "Pediatric Dentist @ UH": DEFAULT_DENTIST_QUERY,
         "Cajun / Crawfish @ Xavier": DEFAULT_XAVIER_QUERY,
         "Primary Care @ Johns Hopkins Baltimore": DEFAULT_BALTIMORE_QUERY,
+        "Coffee Shop @ Beacon, NY (Hudson Valley Demo)": DEFAULT_BEACON_COFFEE_QUERY,
+        "Barcelona Coffee Shop Search": DEFAULT_BARCELONA_COFFEE_QUERY,
         "Custom": "",
     }
 
@@ -103,6 +131,8 @@ def test_render_app_preset_selection() -> None:
                 "Pediatric Dentist @ UH",
                 "Cajun / Crawfish @ Xavier",
                 "Primary Care @ Johns Hopkins Baltimore",
+                "Coffee Shop @ Beacon, NY (Hudson Valley Demo)",
+                "Barcelona Coffee Shop Search",
                 "Custom",
             ]
             assert kwargs["index"] == 0
@@ -111,3 +141,49 @@ def test_render_app_preset_selection() -> None:
             mock_text_area.assert_called_once()
             _, text_kwargs = mock_text_area.call_args
             assert text_kwargs["value"] == expected_query
+
+
+def test_streamlit_apptest_hudson_valley_beacon_preset() -> None:
+    """Verify Streamlit AppTest renders default query and populates Beacon demo preset on select."""
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    from ai_search_journey.app import DEFAULT_BEACON_COFFEE_QUERY, DEFAULT_COFFEE_QUERY
+
+    app_path = Path(__file__).resolve().parent.parent / "src" / "ai_search_journey" / "app.py"
+    at = AppTest.from_file(app_path).run(timeout=30)
+    assert not at.exception
+
+    # Default remains Coffee Shop @ Geekdom
+    assert at.selectbox[0].value == "Coffee Shop @ Geekdom"
+    assert at.text_area[0].value == DEFAULT_COFFEE_QUERY
+
+    # Selecting the Hudson Valley / Beacon preset populates the new query
+    at.selectbox[0].select("Coffee Shop @ Beacon, NY (Hudson Valley Demo)").run(timeout=30)
+    assert not at.exception
+    assert at.selectbox[0].value == "Coffee Shop @ Beacon, NY (Hudson Valley Demo)"
+    assert at.text_area[0].value == DEFAULT_BEACON_COFFEE_QUERY
+
+
+def test_streamlit_apptest_barcelona_coffee_shop_preset() -> None:
+    """Verify Streamlit AppTest populates the Barcelona demo preset when selected."""
+    from pathlib import Path
+
+    from streamlit.testing.v1 import AppTest
+
+    from ai_search_journey.app import DEFAULT_BARCELONA_COFFEE_QUERY, DEFAULT_COFFEE_QUERY
+
+    app_path = Path(__file__).resolve().parent.parent / "src" / "ai_search_journey" / "app.py"
+    at = AppTest.from_file(app_path).run(timeout=30)
+    assert not at.exception
+
+    # Default remains Coffee Shop @ Geekdom
+    assert at.selectbox[0].value == "Coffee Shop @ Geekdom"
+    assert at.text_area[0].value == DEFAULT_COFFEE_QUERY
+
+    # Selecting the Barcelona preset populates the exact Barcelona query
+    at.selectbox[0].select("Barcelona Coffee Shop Search").run(timeout=30)
+    assert not at.exception
+    assert at.selectbox[0].value == "Barcelona Coffee Shop Search"
+    assert at.text_area[0].value == DEFAULT_BARCELONA_COFFEE_QUERY

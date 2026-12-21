@@ -6,7 +6,7 @@ import subprocess
 import sys
 from unittest.mock import MagicMock, patch
 
-from ai_search_journey.cli import create_parser, main
+from ai_search_journey.cli import build_parser, main
 from ai_search_journey.doctor import (
     CheckStatus,
     DiagnosticResult,
@@ -222,9 +222,9 @@ def test_run_all_diagnostics() -> None:
 
 def test_cli_doctor_dispatch() -> None:
     """Test CLI parser and execution of doctor subcommand."""
-    parser = create_parser()
+    parser = build_parser()
     args = parser.parse_args(["doctor", "--verbose"])
-    assert args.subcommand == "doctor"
+    assert args.command == "doctor"
     assert args.verbose is True
 
     # Test main function dispatch

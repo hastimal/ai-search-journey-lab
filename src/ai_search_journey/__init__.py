@@ -1,5 +1,3 @@
-__version__ = "2.0.0"
-
 try:
     from ai_search_journey.adk import (
         SEARCH_JOURNEY_AGENT_INSTRUCTIONS,
@@ -56,6 +54,8 @@ try:
     )
 except ImportError:
     pass
+
+__version__ = "2.0.1"
 
 __all__ = [
     "IntentType",

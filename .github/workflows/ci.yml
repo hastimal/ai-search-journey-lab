@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-package:
+    name: Lint, Test & Validate Package (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: "pip"
+
+      - name: Install project and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,bigquery,v4-agent]"
+
+      - name: Run Ruff linter
+        run: ruff check src/ tests/
+
+      - name: Run mypy strict type checks
+        run: mypy src/
+
+      - name: Run unit & offline integration tests
+        env:
+          GEMINI_API_KEY: ""
+          GOOGLE_MAPS_API_KEY: ""
+        run: pytest
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Validate package metadata with Twine
+        run: twine check --strict dist/*
+
+      - name: Audit packaged files and run clean-venv smoke test
+        run: |
+          python - <<'PY'
+          import tarfile, zipfile
+          FORBIDDEN = (".env", ".db", ".sqlite", "tests/", "scripts/", "observability/", "Dockerfile", "docker-compose", ".data/", ".adk/")
+          with zipfile.ZipFile(next(iter(__import__("glob").glob("dist/*.whl")))) as zf:
+              for name in zf.namelist():
+                  for bad in FORBIDDEN:
+                      assert bad not in name, f"Forbidden path {bad} in wheel: {name}"
+          with tarfile.open(next(iter(__import__("glob").glob("dist/*.tar.gz"))), "r:gz") as tf:
+              for m in tf.getmembers():
+                  rel = m.name.split("/", 1)[1] if "/" in m.name else ""
+                  for bad in FORBIDDEN:
+                      assert not (rel == bad.rstrip("/") or rel.startswith(bad) or rel.endswith(".db") or rel.endswith(".env")), f"Forbidden path {bad} in sdist: {m.name}"
+          print("Package security audit passed.")
+          PY
+          python -m venv /tmp/clean_smoke_venv
+          /tmp/clean_smoke_venv/bin/pip install dist/*.whl
+          /tmp/clean_smoke_venv/bin/ai-search-journey-lab --version
+          /tmp/clean_smoke_venv/bin/ai-search-journey-lab info

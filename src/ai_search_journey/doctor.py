@@ -87,14 +87,17 @@ def check_python_version() -> DiagnosticResult:
 def check_core_dependencies() -> DiagnosticResult:
     """Check presence of required core dependencies."""
     required = [
+        ("google-adk", "google.adk"),
         ("google-genai", "google.genai"),
-        ("streamlit", "streamlit"),
+        ("httpx", "httpx"),
+        ("mcp", "mcp"),
+        ("opentelemetry-api", "opentelemetry"),
+        ("pillow", "PIL"),
         ("pydantic", "pydantic"),
         ("pydantic-settings", "pydantic_settings"),
-        ("requests", "requests"),
         ("python-dotenv", "dotenv"),
-        ("pillow", "PIL"),
-        ("opentelemetry-api", "opentelemetry"),
+        ("requests", "requests"),
+        ("streamlit", "streamlit"),
     ]
     missing = [pkg for pkg, mod in required if not is_module_available(mod)]
     if not missing:
@@ -117,7 +120,6 @@ def check_optional_dependencies() -> DiagnosticResult:
     """Check optional dependencies (BigQuery and v4-agent extras)."""
     optional = [
         ("google-cloud-bigquery (v3 analytics)", "google.cloud.bigquery"),
-        ("mcp (v4-agent)", "mcp"),
     ]
     missing = [pkg for pkg, mod in optional if not is_module_available(mod)]
     if not missing:
@@ -125,14 +127,14 @@ def check_optional_dependencies() -> DiagnosticResult:
             category="Dependencies",
             name="Optional Extras",
             status=CheckStatus.PASS,
-            message="Optional extras (bigquery, v4-agent) are installed",
+            message="Optional extras (bigquery) are installed",
         )
     return DiagnosticResult(
         category="Dependencies",
         name="Optional Extras",
         status=CheckStatus.WARN,
         message=f"Missing optional extras: {', '.join(missing)}",
-        remediation='Install optional extras if needed: pip install -e ".[bigquery,v4-agent]"',
+        remediation='Install optional extras if needed: pip install -e ".[bigquery]"',
     )
 
 
@@ -267,7 +269,8 @@ def check_port_conflicts(ports: Sequence[tuple[int, str]] | None = None) -> Diag
     """Detect potential port conflicts on standard ports used by the app and observability."""
     check_list = ports or [
         (8080, "App (Docker default)"),
-        (8501, "Streamlit default"),
+        (8502, "Streamlit default"),
+        (8000, "ADK Web UI"),
         (3000, "Grafana"),
         (9090, "Prometheus"),
         (3200, "Tempo"),
@@ -280,11 +283,12 @@ def check_port_conflicts(ports: Sequence[tuple[int, str]] | None = None) -> Diag
             conflicts.append(f"{port} ({service})")
 
     if not conflicts:
+        port_list = ", ".join(str(port) for port, _ in check_list)
         return DiagnosticResult(
             category="Infrastructure",
             name="Port Availability",
             status=CheckStatus.PASS,
-            message="All standard ports are free (8080, 8501, 3000, 9090, 3200, 4317, 4318)",
+            message=f"All standard ports are free ({port_list})",
         )
     return DiagnosticResult(
         category="Infrastructure",

@@ -13,16 +13,21 @@ Strict Rules:
 - ADK preserves UNKNOWN != FALSE and multi-source provenance.
 """
 
+import os
 import time
 import uuid
 from typing import Any, Callable, Optional
 
+from google.adk import Agent
+
 from ai_search_journey.adk.tools import (
     places_retrieval_tool,
     reference_location_tool,
+    run_search_journey_tool,
     search_grounding_tool,
 )
 from ai_search_journey.answer import generate_grounded_answer
+from ai_search_journey.config import Settings, settings
 from ai_search_journey.constraints import evaluate_constraints
 from ai_search_journey.evidence import aggregate_evidence
 from ai_search_journey.fanout import generate_fanout
@@ -543,3 +548,77 @@ class SearchJourneyAgent:
                 trace_steps=trace_steps,
                 execution_trace=execution_trace,
             )
+
+
+ADK_WEB_AGENT_INSTRUCTIONS = f"""{SEARCH_JOURNEY_AGENT_INSTRUCTIONS}
+Interactive ADK Web & Conversational Guidelines:
+- For basic greetings, capability questions, or general conversation (e.g., "Hi", "Hello",
+  "What can you do?"), respond directly, warmly, and concisely explaining how you help discover
+  and compare local places with grounded evidence and deterministic constraint scoring—without
+  invoking search tools unnecessarily.
+- Whenever the user asks a local discovery, venue comparison, or recommendation question
+  (e.g., finding coffee shops, restaurants, clinics, or places near a location with constraints),
+  call `run_search_journey_tool` with the user's question to run the complete deterministic
+  search-journey pipeline (intent extraction, query fan-out, Google Places retrieval,
+  Google Search web grounding, constraint matrix evaluation, explainable ranking, and
+  grounded recommendation synthesis).
+- Present the returned top-ranked candidates in their exact deterministic rank order, clearly
+  summarizing scores, distances, verified constraints, unverified/unknown attributes, citations,
+  and the recommended choice.
+"""
+
+
+def _sync_runtime_environment() -> Settings:
+    """Refresh settings from environment/.env and export GEMINI_API_KEY for Google ADK."""
+    fresh = Settings()
+    if fresh.gemini_api_key and not settings.gemini_api_key:
+        settings.gemini_api_key = fresh.gemini_api_key
+    if fresh.google_maps_api_key and not settings.google_maps_api_key:
+        settings.google_maps_api_key = fresh.google_maps_api_key
+    if fresh.otel_exporter_otlp_endpoint and not settings.otel_exporter_otlp_endpoint:
+        settings.otel_exporter_otlp_endpoint = fresh.otel_exporter_otlp_endpoint
+
+    effective_gemini_key = (
+        os.environ.get("GEMINI_API_KEY")
+        or os.environ.get("GOOGLE_API_KEY")
+        or settings.gemini_api_key
+        or fresh.gemini_api_key
+    )
+    if effective_gemini_key:
+        if not os.environ.get("GEMINI_API_KEY"):
+            os.environ["GEMINI_API_KEY"] = effective_gemini_key
+        if not settings.gemini_api_key:
+            settings.gemini_api_key = effective_gemini_key
+
+    effective_maps_key = (
+        os.environ.get("GOOGLE_MAPS_API_KEY")
+        or settings.google_maps_api_key
+        or fresh.google_maps_api_key
+    )
+    if effective_maps_key and not settings.google_maps_api_key:
+        settings.google_maps_api_key = effective_maps_key
+
+    return fresh
+
+
+def create_root_agent() -> Agent:
+    """Create the Google ADK `BaseAgent` instance compatible with `adk web`."""
+    fresh = _sync_runtime_environment()
+    configured_model = (
+        os.environ.get("GEMINI_MODEL")
+        or settings.gemini_model
+        or fresh.gemini_model
+    )
+    return Agent(
+        name="SearchJourneyAgent",
+        description=(
+            "AI Search Journey Lab root agent for structured local discovery, query fan-out, "
+            "multi-source evidence grounding, deterministic constraint evaluation, and ranking."
+        ),
+        instruction=ADK_WEB_AGENT_INSTRUCTIONS,
+        model=configured_model,
+        tools=[run_search_journey_tool],
+    )
+
+
+root_agent: Agent = create_root_agent()

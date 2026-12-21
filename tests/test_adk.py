@@ -141,6 +141,7 @@ async def test_adk_orchestration_preserves_ranking_order_and_scores() -> None:
         patch(
             "ai_search_journey.adk.agent.generate_grounded_answer", new_callable=AsyncMock
         ) as mock_ans,
+        patch("ai_search_journey.static_map.settings.google_maps_api_key", "test-maps-key"),
     ):
         mock_intent.return_value = sample_intent
         mock_ref.return_value = ref
@@ -226,6 +227,7 @@ async def test_adk_does_not_fabricate_candidates_or_convert_unknown() -> None:
         patch(
             "ai_search_journey.adk.agent.generate_grounded_answer", new_callable=AsyncMock
         ) as mock_ans,
+        patch("ai_search_journey.static_map.settings.google_maps_api_key", "test-maps-key"),
     ):
         mock_intent.return_value = sample_intent
         mock_ref.return_value = None
@@ -288,6 +290,7 @@ async def test_adk_step_timing_transitions_and_trace() -> None:
         patch(
             "ai_search_journey.adk.agent.generate_grounded_answer", new_callable=AsyncMock
         ) as mock_ans,
+        patch("ai_search_journey.static_map.settings.google_maps_api_key", "test-maps-key"),
     ):
         mock_intent.return_value = sample_intent
         mock_ref.return_value = None
@@ -380,6 +383,7 @@ async def test_adk_answer_failure_retains_retrieval_and_ranking() -> None:
         patch(
             "ai_search_journey.adk.agent.generate_grounded_answer", new_callable=AsyncMock
         ) as mock_ans,
+        patch("ai_search_journey.static_map.settings.google_maps_api_key", "test-maps-key"),
     ):
         mock_intent.return_value = sample_intent
         mock_ref.return_value = None
@@ -409,3 +413,78 @@ async def test_adk_answer_failure_retains_retrieval_and_ranking() -> None:
         ans_step = [s for s in journey.execution_trace.steps if s.key == "answer"][0]
         assert ans_step.status.value == "failed"
         assert ans_step.detail == "Grounded answer unavailable"
+
+
+def test_adk_web_root_agent_compatibility() -> None:
+    """Verify root_agent is exposed on ai_search_journey.adk and compatible with adk web loader."""
+    from google.adk.agents.base_agent import BaseAgent
+    from google.adk.cli.utils._nested_agent_loader import NestedAgentLoader
+
+    import ai_search_journey.adk as adk_pkg
+    from ai_search_journey.adk.agent import root_agent as agent_mod_root
+    from ai_search_journey.config import settings
+
+    assert isinstance(adk_pkg.root_agent, BaseAgent)
+    assert isinstance(agent_mod_root, BaseAgent)
+    assert adk_pkg.root_agent.name == "SearchJourneyAgent"
+    assert adk_pkg.root_agent.model == settings.gemini_model
+
+    # Verify NestedAgentLoader discovers and loads root_agent from both '.' and 'src'
+    loader_root = NestedAgentLoader(".")
+    assert "src.ai_search_journey.adk" in loader_root.list_agents()
+    loaded_from_root = loader_root.load_agent("src.ai_search_journey.adk")
+    assert isinstance(loaded_from_root, BaseAgent)
+
+    loader_src = NestedAgentLoader("src")
+    assert "ai_search_journey.adk" in loader_src.list_agents()
+    loaded_from_src = loader_src.load_agent("ai_search_journey.adk")
+    assert isinstance(loaded_from_src, BaseAgent)
+
+
+@pytest.mark.asyncio
+async def test_run_search_journey_tool_returns_structured_dict() -> None:
+    """Verify run_search_journey_tool wraps SearchJourneyAgent.run and returns JSON-ready dict."""
+    from ai_search_journey.adk.tools import run_search_journey_tool
+    from ai_search_journey.models import FinalRecommendation, RankedCandidate
+
+    c1 = Candidate(
+        place_id="p_beacon_1",
+        name="Oui Oui Beacon",
+        primary_type="coffee_shop",
+        rating=4.8,
+        user_rating_count=120,
+        formatted_address="Main St, Beacon, NY",
+        google_maps_url="https://maps.google.com/?cid=1",
+    )
+    fake_result = JourneyResult(
+        question="Find coffee in Beacon, NY",
+        intent=SearchIntent(category="coffee shop", reference_location="Beacon, NY"),
+        fanout=[
+            FanoutQuery(
+                task_id="F1",
+                goal="Discovery",
+                query="coffee shop Beacon NY",
+                tool=ToolName.GOOGLE_PLACES,
+            )
+        ],
+        candidates=[c1],
+        ranking=[RankedCandidate(candidate=c1, score=9.47, rank=1, distance_miles=0.05)],
+        answer=GroundedAnswer(
+            summary="Oui Oui Beacon is the top match.",
+            recommendations=[
+                FinalRecommendation(
+                    rank=1,
+                    candidate_name="Oui Oui Beacon",
+                    summary="Top coffee shop near Main St.",
+                )
+            ],
+        ),
+    )
+
+    with patch.object(SearchJourneyAgent, "run", new=AsyncMock(return_value=fake_result)):
+        payload = await run_search_journey_tool("Find coffee in Beacon, NY")
+
+    assert payload["question"] == "Find coffee in Beacon, NY"
+    assert payload["total_unique_candidates"] == 1
+    assert payload["top_ranked_candidates"][0]["name"] == "Oui Oui Beacon"
+    assert payload["grounded_answer"]["summary"] == "Oui Oui Beacon is the top match."

@@ -1,0 +1,90 @@
+name: Publish to PyPI
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & Validate Distributions
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout tagged release
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Verify git tag matches pyproject.toml version
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          ref_name = os.environ["GITHUB_REF_NAME"]
+          expected_version = ref_name.removeprefix("v")
+          with open("pyproject.toml", "rb") as fh:
+              pkg_version = tomllib.load(fh)["project"]["version"]
+          if expected_version != pkg_version:
+              raise SystemExit(
+                  f"Tag version mismatch: tag '{ref_name}' ({expected_version}) != "
+                  f"pyproject.toml version '{pkg_version}'"
+              )
+          print(f"Verified release version: {pkg_version}")
+          PY
+
+      - name: Install build & test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,bigquery,v4-agent]"
+
+      - name: Run quality checks & tests
+        env:
+          GEMINI_API_KEY: ""
+          GOOGLE_MAPS_API_KEY: ""
+        run: |
+          ruff check src/ tests/
+          mypy src/
+          pytest
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Validate distributions with Twine
+        run: twine check --strict dist/*
+
+      - name: Upload built distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish to PyPI via OIDC Trusted Publishing
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/ai-search-journey-lab
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Download built distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-package-distributions
+          path: dist/
+
+      - name: Publish distributions to PyPI (OIDC Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          attestations: true

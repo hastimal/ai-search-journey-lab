@@ -219,3 +219,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local storage databases
+.data/
+.adk/
+**/.adk/
+*.db
+*.sqlite
+*.sqlite3

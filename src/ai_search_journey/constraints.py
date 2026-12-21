@@ -320,8 +320,20 @@ def _evaluate_qualitative_constraint(
         pos = ["vegetarian", "vegan", "plant based", "meatless"]
         neg = ["no vegetarian", "no vegan", "strictly meat"]
     elif "work" in c_lower or "laptop" in c_lower or "study" in c_lower:
-        pos = ["work", "laptop", "remote workers", "wifi", "outlets", "study"]
-        neg = ["no wifi", "no laptops", "laptops prohibited"]
+        pos = [
+            "work",
+            "laptop",
+            "remote workers",
+            "wifi",
+            "wi-fi",
+            "wi\u2011fi",
+            "outlets",
+            "study",
+        ]
+        neg = ["no wifi", "no wi-fi", "no wi\u2011fi", "no laptops", "laptops prohibited"]
+    elif "wifi" in c_lower or "wi-fi" in c_lower or "wi\u2011fi" in c_lower:
+        pos = ["wifi", "wi-fi", "wi\u2011fi", "wireless internet", "free internet"]
+        neg = ["no wifi", "no wi-fi", "no wi\u2011fi", "without wifi", "without wi-fi"]
     else:
         terms = [t for t in c_lower.split() if len(t) > 3]
         pos = terms
