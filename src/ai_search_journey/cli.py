@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Sequence
 
 from ai_search_journey import __version__
+from ai_search_journey.doctor import print_diagnostic_report, run_all_diagnostics
 
 GITHUB_REPO_URL = "https://github.com/hastimal/ai-search-journey-lab"
 DEFAULT_STREAMLIT_PORT = 8502
@@ -365,6 +366,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="Observability action: info (default), up, down, or status.",
     )
 
+    # doctor
+    doctor_parser = subparsers.add_parser(
+        "doctor",
+        help="Diagnose environment, configuration, and dependencies.",
+    )
+    doctor_parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Display extended diagnostic information.",
+    )
+
     return parser
 
 
@@ -393,6 +406,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "observability":
         return run_observability_command(args.action)
+
+    if args.command == "doctor":
+        return print_diagnostic_report(run_all_diagnostics())
 
     # Default behavior when invoked with no subcommand: launch the local Streamlit experience
     return run_streamlit_ui(
