@@ -1,0 +1,88 @@
+{
+  "question": "Find an Indian restaurant near Trinity University for 8 students, open after 9 PM, with vegetarian options.",
+  "intent": {
+    "intent_types": ["commercial", "local_discovery"],
+    "category": "Indian restaurant",
+    "reference_location": "Trinity University",
+    "group_size": 8,
+    "open_after": "21:00",
+    "hard_constraints": ["open after 9 PM", "group of 8", "vegetarian options"],
+    "preferences": [],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find Indian restaurants", "query": "Indian restaurant near Trinity University San Antonio", "tool": "google_places"},
+    {"task_id": "F2", "goal": "Verify vegetarian menu and group seating", "query": "Indian restaurant near Trinity University vegetarian large group", "tool": "google_search"}
+  ],
+  "reference_location": {
+    "query": "Trinity University",
+    "place_id": "ref-trinity",
+    "name": "Trinity University",
+    "formatted_address": "1 Trinity Pl, San Antonio, TX 78212",
+    "latitude": 29.4622,
+    "longitude": -98.4830
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "Indian restaurant near Trinity University San Antonio",
+      "candidates": [
+        {
+          "place_id": "ref-trinity",
+          "name": "Trinity University",
+          "formatted_address": "1 Trinity Pl, San Antonio, TX 78212",
+          "latitude": 29.4622, "longitude": -98.4830,
+          "primary_type": "university", "place_types": ["university", "school"]
+        },
+        {
+          "place_id": "ind-biryani-pot",
+          "name": "Biryani Pot",
+          "formatted_address": "5500 Babcock Rd, San Antonio, TX 78240",
+          "latitude": 29.5050, "longitude": -98.5700,
+          "rating": 4.3, "user_rating_count": 1500,
+          "primary_type": "indian_restaurant", "place_types": ["indian_restaurant", "restaurant", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=3002",
+          "opening_hours": ["Monday: 11:00 AM – 9:00 PM", "Friday: 11:00 AM – 9:00 PM"]
+        },
+        {
+          "place_id": "ind-tarka",
+          "name": "Tarka Indian Kitchen",
+          "formatted_address": "255 E Basse Rd, San Antonio, TX 78209",
+          "latitude": 29.4980, "longitude": -98.4780,
+          "rating": 4.5, "user_rating_count": 1100,
+          "primary_type": "indian_restaurant", "place_types": ["indian_restaurant", "restaurant", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=3003",
+          "opening_hours": ["Monday: 11:00 AM – 10:00 PM", "Friday: 11:00 AM – 11:00 PM"]
+        },
+        {
+          "place_id": "rest-generic-grill",
+          "name": "Olmos Park Grill",
+          "formatted_address": "4100 McCullough Ave, San Antonio, TX 78212",
+          "latitude": 29.4740, "longitude": -98.4870,
+          "rating": 4.6, "user_rating_count": 800,
+          "primary_type": "restaurant", "place_types": ["restaurant", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=3004",
+          "opening_hours": ["Monday: 5:00 PM – 11:00 PM"]
+        }
+      ]
+    }
+  ],
+  "search_results": [
+    {
+      "task_id": "F2",
+      "planner_query": "Indian restaurant near Trinity University vegetarian large group",
+      "grounded_text": "Indian options near Trinity include several vegetarian-friendly kitchens.",
+      "executed_search_queries": ["Indian restaurant vegetarian Alamo Heights", "Indian restaurant large group San Antonio"],
+      "sources": [
+        {"title": "yelp.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/trin-1"},
+        {"title": "tripadvisor.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/trin-2"}
+      ],
+      "citations": [
+        {"cited_text": "Tarka Indian Kitchen has an extensive vegetarian and vegan menu.", "source_indices": [0]},
+        {"cited_text": "Tarka Indian Kitchen has large tables that fit a group of 8 students.", "source_indices": [1]},
+        {"cited_text": "Biryani Pot offers many vegetarian curries.", "source_indices": [0]}
+      ]
+    }
+  ],
+  "template_answer": true
+}

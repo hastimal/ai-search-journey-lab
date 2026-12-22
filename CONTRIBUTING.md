@@ -80,6 +80,19 @@ python -m pytest -v
 - Add or update tests in `tests/` for every behaviour change.
 - Tests should not call live Google or Gemini services; mock external calls.
 
+### Search Journey regression dataset
+
+Changes to intent extraction, fan-out, evidence, constraints, ranking, or answers should keep the
+regression dataset green:
+
+```bash
+ai-search-journey-lab eval            # offline, fixture-backed cases (also run by pytest)
+ai-search-journey-lab eval --live     # optional: all cases against live APIs (needs keys)
+```
+
+To add a query to the dataset, follow [evals/README.md](evals/README.md). Metric definitions are in
+[docs/evaluation.md](docs/evaluation.md).
+
 ## Linting with Ruff
 
 ```bash

@@ -1,0 +1,80 @@
+{
+  "question": "Find a primary care clinic near Johns Hopkins Hospital in Baltimore that is accepting new patients and open on Saturday.",
+  "intent": {
+    "intent_types": ["commercial", "local_discovery"],
+    "category": "primary care clinic",
+    "reference_location": "Johns Hopkins Hospital, Baltimore",
+    "hard_constraints": ["accepting new patients", "open on Saturday"],
+    "preferences": [],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find primary care providers", "query": "primary care clinic near Johns Hopkins Hospital Baltimore", "tool": "google_places"},
+    {"task_id": "F2", "goal": "Verify new patient acceptance and weekend hours", "query": "primary care Baltimore accepting new patients Saturday hours", "tool": "google_search"}
+  ],
+  "reference_location": {
+    "query": "Johns Hopkins Hospital, Baltimore",
+    "place_id": "ref-jhh",
+    "name": "The Johns Hopkins Hospital",
+    "formatted_address": "1800 Orleans St, Baltimore, MD 21287",
+    "latitude": 39.2964,
+    "longitude": -76.5920
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "primary care clinic near Johns Hopkins Hospital Baltimore",
+      "candidates": [
+        {
+          "place_id": "hc-eastbaltimore",
+          "name": "East Baltimore Medical Center",
+          "formatted_address": "1000 E Eager St, Baltimore, MD 21202",
+          "latitude": 39.3006, "longitude": -76.6045,
+          "rating": 3.6, "user_rating_count": 210,
+          "primary_type": "medical_clinic", "place_types": ["medical_clinic", "doctor", "health"],
+          "google_maps_url": "https://maps.google.com/?cid=2001",
+          "opening_hours": ["Monday: 8:00 AM – 5:00 PM", "Saturday: Closed"]
+        },
+        {
+          "place_id": "hc-harborview",
+          "name": "Harborview Family Practice",
+          "formatted_address": "2200 Eastern Ave, Baltimore, MD 21231",
+          "latitude": 39.2860, "longitude": -76.5880,
+          "rating": 4.7, "user_rating_count": 340,
+          "primary_type": "medical_clinic", "place_types": ["medical_clinic", "doctor", "health"],
+          "google_maps_url": "https://maps.google.com/?cid=2002",
+          "website_url": "https://harborviewfamilypractice.example.org",
+          "opening_hours": ["Monday: 8:00 AM – 6:00 PM", "Saturday: 9:00 AM – 1:00 PM"]
+        },
+        {
+          "place_id": "hc-patterson",
+          "name": "Patterson Park Internal Medicine",
+          "formatted_address": "2700 E Baltimore St, Baltimore, MD 21224",
+          "latitude": 39.2930, "longitude": -76.5800,
+          "rating": 4.2, "user_rating_count": 95,
+          "primary_type": "doctor", "place_types": ["doctor", "health"],
+          "google_maps_url": "https://maps.google.com/?cid=2003"
+        }
+      ]
+    }
+  ],
+  "search_results": [
+    {
+      "task_id": "F2",
+      "planner_query": "primary care Baltimore accepting new patients Saturday hours",
+      "grounded_text": "Some East Baltimore practices offer weekend appointments.",
+      "executed_search_queries": ["primary care accepting new patients Baltimore", "Saturday doctor hours Baltimore"],
+      "sources": [
+        {"title": "zocdoc.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/hc-1"},
+        {"title": "hopkinsmedicine.org", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/hc-2"},
+        {"title": "healthgrades.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/hc-3"}
+      ],
+      "citations": [
+        {"cited_text": "Harborview Family Practice is accepting new patients and offers Saturday morning hours.", "source_indices": [0]},
+        {"cited_text": "Patterson Park Internal Medicine lists that it is accepting new patients for primary care.", "source_indices": [2]},
+        {"cited_text": "East Baltimore Medical Center is part of the Johns Hopkins community physician network.", "source_indices": [1]}
+      ]
+    }
+  ],
+  "template_answer": true
+}

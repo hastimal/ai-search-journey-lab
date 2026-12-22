@@ -1,0 +1,76 @@
+{
+  "question": "Find the closest auto repair shop to Alamo Heights in San Antonio that does brake repair.",
+  "intent": {
+    "intent_types": ["commercial", "local_discovery"],
+    "category": "auto repair shop",
+    "reference_location": "Alamo Heights, San Antonio",
+    "hard_constraints": ["brake repair"],
+    "preferences": [],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find auto repair shops", "query": "auto repair shop near Alamo Heights San Antonio", "tool": "google_places"},
+    {"task_id": "F2", "goal": "Verify brake services", "query": "Alamo Heights auto repair brake repair", "tool": "google_search"}
+  ],
+  "reference_location": {
+    "query": "Alamo Heights, San Antonio",
+    "place_id": "ref-alamo-heights",
+    "name": "Alamo Heights",
+    "formatted_address": "Alamo Heights, TX 78209",
+    "latitude": 29.4847,
+    "longitude": -98.4655
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "auto repair shop near Alamo Heights San Antonio",
+      "candidates": [
+        {
+          "place_id": "auto-far",
+          "name": "Leon Valley Transmission & Auto",
+          "formatted_address": "6700 Bandera Rd, Leon Valley, TX 78238",
+          "latitude": 29.4930, "longitude": -98.6180,
+          "rating": 4.6, "user_rating_count": 500,
+          "primary_type": "car_repair", "place_types": ["car_repair", "point_of_interest"],
+          "google_maps_url": "https://maps.google.com/?cid=6001"
+        },
+        {
+          "place_id": "auto-mid",
+          "name": "Broadway Brake & Tire",
+          "formatted_address": "3500 Broadway, San Antonio, TX 78209",
+          "latitude": 29.4650, "longitude": -98.4680,
+          "rating": 4.6, "user_rating_count": 500,
+          "primary_type": "car_repair", "place_types": ["car_repair", "point_of_interest"],
+          "google_maps_url": "https://maps.google.com/?cid=6002"
+        },
+        {
+          "place_id": "auto-near",
+          "name": "Austin Highway Garage",
+          "formatted_address": "5800 Broadway, Alamo Heights, TX 78209",
+          "latitude": 29.4860, "longitude": -98.4640,
+          "rating": 4.6, "user_rating_count": 500,
+          "primary_type": "car_repair", "place_types": ["car_repair", "point_of_interest"],
+          "google_maps_url": "https://maps.google.com/?cid=6003"
+        }
+      ]
+    }
+  ],
+  "search_results": [
+    {
+      "task_id": "F2",
+      "planner_query": "Alamo Heights auto repair brake repair",
+      "grounded_text": "Several local shops handle brake jobs.",
+      "executed_search_queries": ["brake repair Alamo Heights"],
+      "sources": [
+        {"title": "repairpal.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/auto-1"},
+        {"title": "nextdoor.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/auto-2"}
+      ],
+      "citations": [
+        {"cited_text": "Austin Highway Garage handles brake repair and pad replacement same day.", "source_indices": [0]},
+        {"cited_text": "Broadway Brake & Tire specializes in brake repair and rotor resurfacing.", "source_indices": [1]},
+        {"cited_text": "Leon Valley Transmission & Auto also does brake repair on most models.", "source_indices": [0]}
+      ]
+    }
+  ],
+  "template_answer": true
+}

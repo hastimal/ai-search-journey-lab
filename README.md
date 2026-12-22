@@ -414,6 +414,7 @@ ai-search-journey-lab/
 │   │   ├── __init__.py
 │   │   ├── agent.py                 # SearchJourneyAgent root orchestrator
 │   │   └── tools.py                 # ADK tool wrappers
+│   ├── evaluation/                  # Journey quality metrics, fixtures & regression runner
 │   └── visibility/                  # V3/V4 AI Visibility engine & Agent
 │       ├── models.py                # Visibility schemas & brand metrics
 │       ├── extractor.py             # Signal extractor & Gemini grounding
@@ -423,6 +424,7 @@ ai-search-journey-lab/
 │       ├── agent.py                 # V4 ADK conversational agent
 │       ├── ui.py                    # V3 AI Visibility Streamlit tab
 │       └── ui_v4.py                 # V4 AI Visibility Agent Streamlit tab
+├── evals/                           # Regression dataset (search_journeys.v1.json) & fixtures
 ├── tests/                           # Comprehensive test suite (340+ tests)
 ├── Dockerfile                       # Production multi-stage Dockerfile
 ├── .dockerignore                    # Build context exclusions
@@ -488,6 +490,20 @@ python -m ruff check .
 # Run static type checker
 python -m mypy src
 ```
+
+### Evaluation & Regression Dataset
+
+Measure journey quality (constraint, evidence, and citation coverage, source diversity, rank movement, unsupported claims, and stability) and catch regressions with a version-controlled dataset of 20+ representative queries:
+
+```bash
+# Offline, deterministic subset (also runs in CI via pytest). No API keys needed.
+ai-search-journey-lab eval
+
+# All cases against live Gemini / Google APIs, with a JSON report
+ai-search-journey-lab eval --live --json report.json
+```
+
+See the [Evaluation Framework guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/docs/evaluation.md) for metric definitions and the [Regression Dataset guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/evals/README.md) for how to add cases.
 
 ---
 
@@ -957,6 +973,7 @@ Please refer to the complete [Contributing Guide](https://github.com/hastimal/ai
 - Docker workflows and observability setup
 - Branch naming, commit messages, and Pull Request guidelines
 - Troubleshooting and documentation guidelines
+- Adding Search Journey regression cases ([`evals/README.md`](https://github.com/hastimal/ai-search-journey-lab/blob/main/evals/README.md))
 
 Quick contribution workflow:
 1. Fork the repository and create a feature branch (`feature/<name>`, `fix/<name>`, or `docs/<name>`).
