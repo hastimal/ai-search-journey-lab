@@ -1,0 +1,130 @@
+{
+  "question": "Find a coffee shop near Geekdom San Antonio for 6 people to work together, preferably quiet, and open after 8 PM.",
+  "intent": {
+    "intent_types": ["commercial", "local_discovery"],
+    "category": "coffee shop",
+    "reference_location": "Geekdom San Antonio",
+    "group_size": 6,
+    "open_after": "20:00",
+    "hard_constraints": ["open after 8 PM", "seating for a group of 6"],
+    "preferences": ["quiet", "suitable for working"],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find candidate coffee shops", "query": "coffee shops near Geekdom San Antonio", "tool": "google_places"},
+    {"task_id": "F2", "goal": "Find late-opening options", "query": "coffee shops open late downtown San Antonio", "tool": "google_places"},
+    {"task_id": "F3", "goal": "Verify group seating, quiet, work-friendliness", "query": "coffee shops near Geekdom San Antonio group seating quiet laptop friendly", "tool": "google_search"},
+    {"task_id": "F4", "goal": "Verify evening hours", "query": "coffee shops downtown San Antonio open late", "tool": "google_search"}
+  ],
+  "reference_location": {
+    "query": "Geekdom San Antonio",
+    "place_id": "ref-geekdom",
+    "name": "Geekdom",
+    "formatted_address": "110 E Houston St, San Antonio, TX 78205",
+    "latitude": 29.4260,
+    "longitude": -98.4935
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "coffee shops near Geekdom San Antonio",
+      "candidates": [
+        {
+          "place_id": "cof-rosella",
+          "name": "Rosella Coffee Company",
+          "formatted_address": "203 E Jones Ave, San Antonio, TX 78215",
+          "latitude": 29.4329, "longitude": -98.4866,
+          "rating": 4.6, "user_rating_count": 1800,
+          "primary_type": "coffee_shop", "place_types": ["coffee_shop", "cafe", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=1001",
+          "opening_hours": ["Monday: 7:00 AM – 8:00 PM", "Friday: 7:00 AM – 8:00 PM"]
+        },
+        {
+          "place_id": "ref-geekdom",
+          "name": "Geekdom",
+          "formatted_address": "110 E Houston St, San Antonio, TX 78205",
+          "latitude": 29.4260, "longitude": -98.4935,
+          "primary_type": "coworking_space", "place_types": ["coworking_space"]
+        },
+        {
+          "place_id": "cof-halcyon",
+          "name": "Halcyon Southtown",
+          "formatted_address": "1414 S Alamo St, San Antonio, TX 78210",
+          "latitude": 29.4105, "longitude": -98.4952,
+          "rating": 4.4, "user_rating_count": 2500,
+          "primary_type": "cafe", "place_types": ["cafe", "bar", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=1003",
+          "opening_hours": ["Monday: 7:00 AM – 12:00 AM", "Friday: 7:00 AM – 2:00 AM"]
+        },
+        {
+          "place_id": "cof-commonwealth",
+          "name": "Commonwealth Coffeehouse",
+          "formatted_address": "118 Broadway St, San Antonio, TX 78205",
+          "latitude": 29.4268, "longitude": -98.4880,
+          "rating": 4.7, "user_rating_count": 900,
+          "primary_type": "coffee_shop", "place_types": ["coffee_shop", "bakery", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=1004",
+          "opening_hours": ["Monday: 6:30 AM – 9:00 PM", "Friday: 6:30 AM – 9:00 PM"]
+        }
+      ]
+    },
+    {
+      "task_id": "F2",
+      "query": "coffee shops open late downtown San Antonio",
+      "candidates": [
+        {
+          "place_id": "cof-halcyon",
+          "name": "Halcyon Southtown",
+          "formatted_address": "1414 S Alamo St, San Antonio, TX 78210",
+          "latitude": 29.4105, "longitude": -98.4952,
+          "rating": 4.4, "user_rating_count": 2500,
+          "primary_type": "cafe", "place_types": ["cafe", "bar", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=1003",
+          "website_url": "https://halcyoncoffeebar.com"
+        },
+        {
+          "place_id": "bar-friendly-spot",
+          "name": "The Friendly Spot Ice House",
+          "formatted_address": "943 S Alamo St, San Antonio, TX 78205",
+          "latitude": 29.4150, "longitude": -98.4945,
+          "rating": 4.5, "user_rating_count": 6000,
+          "primary_type": "bar", "place_types": ["bar", "restaurant", "food"],
+          "google_maps_url": "https://maps.google.com/?cid=1005",
+          "opening_hours": ["Monday: 3:00 PM – 12:00 AM", "Friday: 11:00 AM – 2:00 AM"]
+        }
+      ]
+    }
+  ],
+  "search_results": [
+    {
+      "task_id": "F3",
+      "planner_query": "coffee shops near Geekdom San Antonio group seating quiet laptop friendly",
+      "grounded_text": "Several downtown cafes suit groups and remote work.",
+      "executed_search_queries": ["coffee shops San Antonio group seating", "quiet cafes downtown San Antonio laptop"],
+      "sources": [
+        {"title": "yelp.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/geekdom-1"},
+        {"title": "expressnews.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/geekdom-2"}
+      ],
+      "citations": [
+        {"cited_text": "Halcyon Southtown has communal tables and large tables that suit groups.", "source_indices": [0]},
+        {"cited_text": "Halcyon Southtown is popular with remote workers and has reliable wifi and outlets.", "source_indices": [1]},
+        {"cited_text": "Commonwealth Coffeehouse offers a calm, quiet upstairs room for studying.", "source_indices": [0]},
+        {"cited_text": "Rosella Coffee Company gets loud and bustling during evening events.", "source_indices": [1]},
+        {"cited_text": "Downtown San Antonio has many independent cafes.", "source_indices": [1]}
+      ]
+    },
+    {
+      "task_id": "F4",
+      "planner_query": "coffee shops downtown San Antonio open late",
+      "grounded_text": "Halcyon is a late-night option.",
+      "executed_search_queries": ["late night coffee San Antonio"],
+      "sources": [
+        {"title": "sacurrent.com", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/geekdom-3"}
+      ],
+      "citations": [
+        {"cited_text": "Halcyon Southtown stays open late, until midnight most nights.", "source_indices": [0]}
+      ]
+    }
+  ],
+  "template_answer": true
+}

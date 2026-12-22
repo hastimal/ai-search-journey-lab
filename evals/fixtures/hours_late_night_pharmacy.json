@@ -1,0 +1,69 @@
+{
+  "question": "Which pharmacy near the University of Texas at Austin is open after 11 PM tonight?",
+  "intent": {
+    "intent_types": ["local_discovery"],
+    "category": "pharmacy",
+    "reference_location": "University of Texas at Austin",
+    "open_after": "23:00",
+    "hard_constraints": ["open after 11 PM"],
+    "preferences": [],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find pharmacies", "query": "pharmacy near University of Texas at Austin", "tool": "google_places"},
+    {"task_id": "F2", "goal": "Find 24-hour pharmacies", "query": "24 hour pharmacy Austin TX", "tool": "google_places"}
+  ],
+  "reference_location": {
+    "query": "University of Texas at Austin",
+    "place_id": "ref-ut",
+    "name": "The University of Texas at Austin",
+    "formatted_address": "110 Inner Campus Dr, Austin, TX 78705",
+    "latitude": 30.2849,
+    "longitude": -97.7341
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "pharmacy near University of Texas at Austin",
+      "candidates": [
+        {
+          "place_id": "rx-guadalupe",
+          "name": "Guadalupe Street Pharmacy",
+          "formatted_address": "2501 Guadalupe St, Austin, TX 78705",
+          "latitude": 30.2890, "longitude": -97.7420,
+          "rating": 3.9, "user_rating_count": 420,
+          "primary_type": "pharmacy", "place_types": ["pharmacy", "health", "store"],
+          "google_maps_url": "https://maps.google.com/?cid=4001",
+          "opening_hours": ["Monday: 8:00 AM – 9:00 PM", "Friday: 8:00 AM – 9:00 PM"]
+        },
+        {
+          "place_id": "rx-campus-health",
+          "name": "Campus Health Dispensary",
+          "formatted_address": "100 W Dean Keeton St, Austin, TX 78712",
+          "latitude": 30.2880, "longitude": -97.7380,
+          "rating": 4.1, "user_rating_count": 60,
+          "primary_type": "pharmacy", "place_types": ["pharmacy", "health"],
+          "google_maps_url": "https://maps.google.com/?cid=4002"
+        }
+      ]
+    },
+    {
+      "task_id": "F2",
+      "query": "24 hour pharmacy Austin TX",
+      "candidates": [
+        {
+          "place_id": "rx-lamar-24",
+          "name": "Lamar 24 Hour Pharmacy",
+          "formatted_address": "3900 N Lamar Blvd, Austin, TX 78756",
+          "latitude": 30.3060, "longitude": -97.7450,
+          "rating": 3.7, "user_rating_count": 980,
+          "primary_type": "pharmacy", "place_types": ["pharmacy", "health", "store"],
+          "google_maps_url": "https://maps.google.com/?cid=4003",
+          "opening_hours": ["Monday: Open 24 hours", "Friday: Open 24 hours"]
+        }
+      ]
+    }
+  ],
+  "search_results": [],
+  "template_answer": true
+}

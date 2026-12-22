@@ -20,6 +20,7 @@ from ai_search_journey.doctor import print_diagnostic_report, run_all_diagnostic
 GITHUB_REPO_URL = "https://github.com/hastimal/ai-search-journey-lab"
 DEFAULT_STREAMLIT_PORT = 8502
 DEFAULT_ADK_PORT = 8000
+DEFAULT_EVAL_DATASET = "evals/search_journeys.v1.json"
 
 
 def _get_installed_app_path() -> Path:
@@ -265,6 +266,47 @@ def run_observability_command(action: str) -> int:
     return 0
 
 
+def run_evaluation(
+    dataset: str = DEFAULT_EVAL_DATASET,
+    *,
+    live: bool = False,
+    case_ids: Sequence[str] | None = None,
+    json_path: str | None = None,
+) -> int:
+    """Run the regression dataset; return 0 when every evaluated case passes."""
+    import asyncio
+
+    from ai_search_journey.evaluation import format_report, run_dataset, to_json
+
+    dataset_path = Path(dataset)
+    if not dataset_path.is_file():
+        print(f"Dataset not found: {dataset_path}", file=sys.stderr)
+        return 2
+
+    live_runner = None
+    if live:
+        from ai_search_journey.adk.agent import SearchJourneyAgent, _sync_runtime_environment
+
+        _sync_runtime_environment()
+        live_runner = SearchJourneyAgent().run
+
+    report = asyncio.run(
+        run_dataset(
+            dataset_path,
+            live_runner=live_runner,
+            case_ids=set(case_ids) if case_ids else None,
+        )
+    )
+    if json_path == "-":
+        print(to_json(report))
+    else:
+        print(format_report(report))
+        if json_path:
+            Path(json_path).write_text(to_json(report), encoding="utf-8")
+            print(f"\nJSON report written to {json_path}")
+    return 0 if report.passed else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the CLI argument parser."""
     parser = argparse.ArgumentParser(
@@ -378,6 +420,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="Display extended diagnostic information.",
     )
 
+    # eval
+    eval_parser = subparsers.add_parser(
+        "eval",
+        help="Run the Search Journey regression dataset and print evaluation metrics.",
+    )
+    eval_parser.add_argument(
+        "--dataset",
+        default=DEFAULT_EVAL_DATASET,
+        help=f"Path to a regression dataset JSON file (default: {DEFAULT_EVAL_DATASET}).",
+    )
+    eval_parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Run every case against live Gemini/Google APIs (needs API keys). "
+        "Default: only offline, fixture-backed cases.",
+    )
+    eval_parser.add_argument(
+        "--case",
+        action="append",
+        dest="cases",
+        default=None,
+        help="Only run this case ID (repeatable).",
+    )
+    eval_parser.add_argument(
+        "--json",
+        dest="json_path",
+        default=None,
+        help="Also write the machine-readable report to this path ('-' for stdout only).",
+    )
+
     return parser
 
 
@@ -409,6 +481,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "doctor":
         return print_diagnostic_report(run_all_diagnostics())
+
+    if args.command == "eval":
+        return run_evaluation(
+            dataset=args.dataset,
+            live=args.live,
+            case_ids=args.cases,
+            json_path=args.json_path,
+        )
 
     # Default behavior when invoked with no subcommand: launch the local Streamlit experience
     return run_streamlit_ui(

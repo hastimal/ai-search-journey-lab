@@ -4,6 +4,20 @@ All notable changes to **AI Search Journey Lab** (`ai-search-journey-lab`) are d
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- **Search Journey Evaluation Framework (`ai_search_journey.evaluation`):**
+  - Versioned, machine-readable result schema (`EvaluationResult`, `EvaluationReport`, `MetricResult`, `CheckResult`) with JSON and human-readable rendering.
+  - Deterministic metrics: constraint coverage, hard-constraint support, evidence coverage (incl. multi-source ratio), citation coverage, source diversity (unwraps grounding redirect URLs to publisher domains), rank movement, unsupported-claim rate, and multi-run recommendation stability.
+  - Offline fixture replay (`JourneyFixture`, `build_offline_journey`) through the real normalize → evidence → constraints → ranking stages, plus a deterministic template answer.
+  - `ai-search-journey-lab eval` CLI subcommand (offline by default, `--live`, `--case`, `--json`).
+  - Metric definitions documented in `docs/evaluation.md`.
+- **Search Journey Regression Dataset (`evals/search_journeys.v1.json`):**
+  - 23 representative queries across 8 categories (coffee/restaurant, healthcare, university area, local service, multi-constraint, hours, rating/review, distance) with structural, wording-independent expectations.
+  - 6 fixture-backed cases replayed deterministically in CI via `tests/test_regression_dataset.py`.
+  - Contributor guide for adding cases in `evals/README.md`.
+
 ## [2.0.1] — PyPI README Image Rendering Fix (2026-12-10)
 
 ### Fixed

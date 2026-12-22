@@ -1,0 +1,58 @@
+{
+  "question": "What is the best-rated bakery near Pike Place Market in Seattle? Compare ratings and review counts.",
+  "intent": {
+    "intent_types": ["commercial", "local_discovery"],
+    "category": "bakery",
+    "reference_location": "Pike Place Market, Seattle",
+    "hard_constraints": [],
+    "preferences": [],
+    "requested_result_count": 3
+  },
+  "fanout": [
+    {"task_id": "F1", "goal": "Find bakeries", "query": "bakery near Pike Place Market Seattle", "tool": "google_places"}
+  ],
+  "reference_location": {
+    "query": "Pike Place Market, Seattle",
+    "place_id": "ref-pike",
+    "name": "Pike Place Market",
+    "formatted_address": "85 Pike St, Seattle, WA 98101",
+    "latitude": 47.6097,
+    "longitude": -122.3422
+  },
+  "places_results": [
+    {
+      "task_id": "F1",
+      "query": "bakery near Pike Place Market Seattle",
+      "candidates": [
+        {
+          "place_id": "bak-tiny-loaf",
+          "name": "Tiny Loaf Bakeshop",
+          "formatted_address": "1530 Post Alley, Seattle, WA 98101",
+          "latitude": 47.6092, "longitude": -122.3418,
+          "rating": 4.9, "user_rating_count": 12,
+          "primary_type": "bakery", "place_types": ["bakery", "food", "store"],
+          "google_maps_url": "https://maps.google.com/?cid=5001"
+        },
+        {
+          "place_id": "bak-market-crumb",
+          "name": "Market Crumb Bakery",
+          "formatted_address": "1600 Pike Pl, Seattle, WA 98101",
+          "latitude": 47.6095, "longitude": -122.3420,
+          "rating": 4.8, "user_rating_count": 2400,
+          "primary_type": "bakery", "place_types": ["bakery", "food", "store"],
+          "google_maps_url": "https://maps.google.com/?cid=5002"
+        },
+        {
+          "place_id": "bak-sound-ovens",
+          "name": "Sound Ovens",
+          "formatted_address": "1424 1st Ave, Seattle, WA 98101",
+          "latitude": 47.6088, "longitude": -122.3405,
+          "rating": 3.9, "user_rating_count": 640,
+          "primary_type": "bakery", "place_types": ["bakery", "food", "store"],
+          "google_maps_url": "https://maps.google.com/?cid=5003"
+        }
+      ]
+    }
+  ],
+  "search_results": []
+}

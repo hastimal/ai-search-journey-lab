@@ -1,0 +1,489 @@
+{
+  "dataset_id": "search-journeys",
+  "version": "1.0.0",
+  "description": "Representative local-discovery Search Journey prompts with structural expectations. Cases with a fixture replay offline in CI; the rest need live Gemini/Google APIs. See evals/README.md.",
+  "cases": [
+    {
+      "id": "coffee-geekdom-group-evening",
+      "category": "coffee_restaurant",
+      "query": "Find a coffee shop near Geekdom San Antonio for 6 people to work together, preferably quiet, and open after 8 PM.",
+      "description": "README scenario 1. A late-closing retrieval #1 must be demoted below candidates that stay open.",
+      "tags": ["group", "evening", "work-friendly", "readme-scenario"],
+      "fixture": "fixtures/coffee_geekdom_group_evening.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "intent_types_exclude": ["transactional"],
+          "category_any_of": ["coffee", "cafe"],
+          "reference_location_any_of": ["geekdom"],
+          "group_size": 6,
+          "open_after": "20:00",
+          "preferences_mention": [["quiet"], ["work", "laptop", "study"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 3, "top1_no_hard_failures": true},
+        "answer": {"required": true, "recommendations_match_ranking": true},
+        "metrics": {"unsupported_claim_rate": {"max_value": 0.0}}
+      },
+      "fixture_expected": {
+        "constraints": [
+          {"place_id": "cof-rosella", "constraint_contains": "open after", "status": "not_satisfied"},
+          {"place_id": "cof-rosella", "constraint_contains": "quiet", "status": "not_satisfied"},
+          {"place_id": "cof-halcyon", "constraint_contains": "group size", "status": "supported"},
+          {"place_id": "cof-commonwealth", "constraint_contains": "group size", "status": "unknown"},
+          {"place_id": "bar-friendly-spot", "constraint_contains": "category", "status": "not_satisfied"}
+        ],
+        "ranking": {
+          "top1_any_of": ["cof-halcyon"],
+          "top_n_include": ["cof-halcyon", "cof-commonwealth"],
+          "top_n_exclude": ["cof-rosella", "ref-geekdom"],
+          "ordered_before": [["cof-commonwealth", "cof-rosella"]]
+        },
+        "answer": {"min_citations": 3},
+        "metrics": {
+          "citation_coverage": {"min_value": 1.0},
+          "source_diversity": {"min_value": 3},
+          "constraint_coverage": {"min_value": 0.6},
+          "evidence_coverage": {"min_value": 0.8}
+        }
+      }
+    },
+    {
+      "id": "healthcare-baltimore-primary-care",
+      "category": "healthcare",
+      "query": "Find a primary care clinic near Johns Hopkins Hospital in Baltimore that is accepting new patients and open on Saturday.",
+      "description": "Provider discovery with two qualitative hard constraints; unverified constraints must stay UNKNOWN rather than becoming failures.",
+      "tags": ["provider", "weekend", "new-patients"],
+      "fixture": "fixtures/healthcare_baltimore_primary_care.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "intent_types_exclude": ["transactional"],
+          "category_any_of": ["primary care", "clinic", "doctor", "physician"],
+          "reference_location_any_of": ["johns hopkins", "baltimore"],
+          "hard_constraints_mention": [["new patient"], ["saturday", "weekend"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1, "top1_no_hard_failures": true},
+        "answer": {"required": true, "recommendations_match_ranking": true}
+      },
+      "fixture_expected": {
+        "constraints": [
+          {"place_id": "hc-harborview", "constraint_contains": "accepting new patients", "status": "supported"},
+          {"place_id": "hc-harborview", "constraint_contains": "saturday", "status": "supported"},
+          {"place_id": "hc-eastbaltimore", "constraint_contains": "accepting new patients", "status": "unknown"},
+          {"place_id": "hc-patterson", "constraint_contains": "category", "status": "unknown"}
+        ],
+        "ranking": {"top1_any_of": ["hc-harborview"], "ordered_before": [["hc-harborview", "hc-eastbaltimore"]]},
+        "answer": {"min_citations": 2},
+        "metrics": {
+          "citation_coverage": {"min_value": 1.0},
+          "source_diversity": {"min_value": 2},
+          "unsupported_claim_rate": {"max_value": 0.0}
+        }
+      }
+    },
+    {
+      "id": "university-trinity-indian-group",
+      "category": "university_area",
+      "query": "Find an Indian restaurant near Trinity University for 8 students, open after 9 PM, with vegetarian options.",
+      "description": "README scenario 2. The university anchor must be excluded; closing exactly at 9 PM does not satisfy 'open after 9 PM'.",
+      "tags": ["students", "group", "dietary", "evening", "readme-scenario"],
+      "fixture": "fixtures/university_trinity_indian_group.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["indian"],
+          "reference_location_any_of": ["trinity"],
+          "group_size": 8,
+          "open_after": "21:00",
+          "hard_constraints_mention": [["vegetarian", "veg"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 2, "top1_no_hard_failures": true},
+        "answer": {"required": true, "recommendations_match_ranking": true}
+      },
+      "fixture_expected": {
+        "constraints": [
+          {"place_id": "ind-tarka", "constraint_contains": "vegetarian", "status": "supported"},
+          {"place_id": "ind-tarka", "constraint_contains": "group size", "status": "supported"},
+          {"place_id": "ind-biryani-pot", "constraint_contains": "open after", "status": "not_satisfied"},
+          {"place_id": "rest-generic-grill", "constraint_contains": "category", "status": "unknown"}
+        ],
+        "ranking": {
+          "top1_any_of": ["ind-tarka"],
+          "top_n_exclude": ["ref-trinity"]
+        },
+        "metrics": {"citation_coverage": {"min_value": 1.0}, "unsupported_claim_rate": {"max_value": 0.0}}
+      }
+    },
+    {
+      "id": "hours-ut-austin-late-pharmacy",
+      "category": "hours",
+      "query": "Which pharmacy near the University of Texas at Austin is open after 11 PM tonight?",
+      "description": "Hours-only constraint. 'Open 24 hours' must satisfy it, missing hours must stay UNKNOWN, and a 9 PM close must fail.",
+      "tags": ["late-night", "24-hours", "places-only"],
+      "fixture": "fixtures/hours_late_night_pharmacy.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["pharmacy", "drugstore", "chemist"],
+          "reference_location_any_of": ["university of texas", "ut austin", "austin"],
+          "open_after": "23:00"
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1, "top1_no_hard_failures": true},
+        "answer": {"required": true, "recommendations_match_ranking": true}
+      },
+      "fixture_expected": {
+        "constraints": [
+          {"place_id": "rx-lamar-24", "constraint_contains": "open after", "status": "supported"},
+          {"place_id": "rx-campus-health", "constraint_contains": "open after", "status": "unknown"},
+          {"place_id": "rx-guadalupe", "constraint_contains": "open after", "status": "not_satisfied"}
+        ],
+        "ranking": {
+          "top1_any_of": ["rx-lamar-24"],
+          "ordered_before": [["rx-campus-health", "rx-guadalupe"]]
+        },
+        "metrics": {"constraint_coverage": {"min_value": 0.8}}
+      }
+    },
+    {
+      "id": "rating-pike-place-bakery",
+      "category": "rating_review",
+      "query": "What is the best-rated bakery near Pike Place Market in Seattle? Compare ratings and review counts.",
+      "description": "Rating comparison: a 4.8 with thousands of reviews should outrank a 4.9 with a dozen; no search evidence, so citation metrics are not applicable.",
+      "tags": ["rating", "review-count", "comparison", "places-only"],
+      "fixture": "fixtures/rating_pike_place_bakery.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["commercial", "local_discovery"],
+          "intent_types_exclude": ["transactional"],
+          "category_any_of": ["bakery", "bakeries"],
+          "reference_location_any_of": ["pike place"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 3}
+      },
+      "fixture_expected": {
+        "ranking": {
+          "top1_any_of": ["bak-market-crumb"],
+          "ordered_before": [["bak-market-crumb", "bak-tiny-loaf"], ["bak-tiny-loaf", "bak-sound-ovens"]]
+        },
+        "metrics": {"constraint_coverage": {"min_value": 1.0}}
+      }
+    },
+    {
+      "id": "distance-alamo-heights-auto-repair",
+      "category": "distance",
+      "query": "Find the closest auto repair shop to Alamo Heights in San Antonio that does brake repair.",
+      "description": "Equal ratings and constraints, so proximity must decide the order.",
+      "tags": ["proximity", "local-service", "closest"],
+      "fixture": "fixtures/distance_alamo_heights_auto_repair.json",
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["auto", "car", "mechanic"],
+          "reference_location_any_of": ["alamo heights"],
+          "hard_constraints_mention": [["brake"]]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1, "top1_no_hard_failures": true},
+        "answer": {"required": true, "recommendations_match_ranking": true}
+      },
+      "fixture_expected": {
+        "constraints": [
+          {"place_id": "auto-near", "constraint_contains": "brake", "status": "supported"}
+        ],
+        "ranking": {
+          "top1_any_of": ["auto-near"],
+          "ordered_before": [["auto-near", "auto-mid"], ["auto-mid", "auto-far"]]
+        },
+        "metrics": {
+          "constraint_coverage": {"min_value": 1.0},
+          "citation_coverage": {"min_value": 1.0},
+          "unsupported_claim_rate": {"max_value": 0.0}
+        }
+      }
+    },
+    {
+      "id": "coffee-beacon-ny-wifi-group",
+      "category": "coffee_restaurant",
+      "query": "Find the best quiet coffee shop near Beacon, NY for six people, with Wi-Fi and group seating, open after 8 PM. Compare the top three and recommend one.",
+      "description": "README scenario 3 (Hudson Valley preset).",
+      "tags": ["group", "wifi", "evening", "readme-scenario"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["coffee", "cafe"],
+          "reference_location_any_of": ["beacon"],
+          "group_size": 6,
+          "open_after": "20:00",
+          "requested_result_count": 3
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1, "top1_no_hard_failures": true},
+        "answer": {"required": true, "min_citations": 1, "recommendations_match_ranking": true},
+        "metrics": {"unsupported_claim_rate": {"max_value": 0.0}}
+      }
+    },
+    {
+      "id": "coffee-barcelona-uoc-group",
+      "category": "coffee_restaurant",
+      "query": "Find a quiet coffee shop near UOC campus in Barcelona for six people, with Wi-Fi and group seating, open after 8 PM. Compare the top three and recommend one.",
+      "description": "README scenario 4 (non-US location).",
+      "tags": ["international", "group", "wifi", "readme-scenario"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["coffee", "cafe"],
+          "reference_location_any_of": ["uoc", "barcelona"],
+          "group_size": 6,
+          "open_after": "20:00"
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1},
+        "answer": {"required": true, "recommendations_match_ranking": true}
+      }
+    },
+    {
+      "id": "restaurant-austin-brunch-patio",
+      "category": "coffee_restaurant",
+      "query": "Where can I get brunch on South Congress in Austin with outdoor patio seating?",
+      "tags": ["brunch", "outdoor-seating"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["brunch", "restaurant", "cafe"],
+          "reference_location_any_of": ["south congress", "austin"],
+          "hard_constraints_mention": [["patio", "outdoor"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "healthcare-plano-pediatric-urgent-care-sunday",
+      "category": "healthcare",
+      "query": "Is there a pediatric urgent care near Plano, TX that is open on Sunday?",
+      "tags": ["pediatric", "urgent-care", "weekend"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["urgent care", "pediatric", "clinic"],
+          "reference_location_any_of": ["plano"],
+          "hard_constraints_mention": [["sunday", "weekend"]]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1, "top1_no_hard_failures": true}
+      }
+    },
+    {
+      "id": "healthcare-chicago-emergency-dentist-walkin",
+      "category": "healthcare",
+      "query": "I need an emergency dentist in Lincoln Park, Chicago that accepts walk-ins today.",
+      "tags": ["dentist", "walk-in", "urgent"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["dentist", "dental"],
+          "reference_location_any_of": ["lincoln park", "chicago"],
+          "hard_constraints_mention": [["walk-in", "walk in", "walkin"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "university-ucla-study-spot-outlets",
+      "category": "university_area",
+      "query": "Quiet place to study near UCLA with power outlets that stays open until midnight.",
+      "tags": ["students", "study", "late-night"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "reference_location_any_of": ["ucla"],
+          "preferences_mention": [["quiet"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "university-mit-affordable-group-lunch",
+      "category": "university_area",
+      "query": "Affordable lunch spot near MIT in Cambridge for a group of 10 students.",
+      "tags": ["students", "budget", "group"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "reference_location_any_of": ["mit", "massachusetts institute"],
+          "group_size": 10
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "service-houston-emergency-plumber-weekend",
+      "category": "local_service",
+      "query": "Find an emergency plumber in the Houston Heights who is available on weekends.",
+      "tags": ["home-services", "emergency", "weekend"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "intent_types_exclude": ["transactional"],
+          "category_any_of": ["plumb"],
+          "reference_location_any_of": ["heights", "houston"],
+          "hard_constraints_mention": [["weekend", "saturday", "sunday"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "service-sf-same-day-dry-cleaner",
+      "category": "local_service",
+      "query": "Dry cleaner near Union Square in San Francisco with same-day service.",
+      "tags": ["errands", "same-day"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["dry clean", "laundry"],
+          "reference_location_any_of": ["union square"],
+          "hard_constraints_mention": [["same-day", "same day"]]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "multi-midtown-vegan-rooftop-reservation",
+      "category": "multi_constraint",
+      "query": "Book a table at a vegan-friendly rooftop restaurant in Midtown Manhattan for 12 people after 10 PM, somewhere quiet enough to talk.",
+      "description": "Explicit booking action, so transactional is expected alongside local discovery.",
+      "tags": ["group", "dietary", "late-night", "transactional"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery", "transactional"],
+          "category_any_of": ["restaurant", "rooftop", "bar"],
+          "reference_location_any_of": ["midtown"],
+          "group_size": 12,
+          "open_after": "22:00",
+          "hard_constraints_mention": [["vegan", "plant"], ["rooftop"]],
+          "preferences_mention": [["quiet", "conversation", "talk"]]
+        },
+        "fanout": {"min_tasks": 3, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "multi-anaheim-kid-friendly-gluten-free-pizza",
+      "category": "multi_constraint",
+      "query": "Kid-friendly pizza place near Disneyland in Anaheim with parking and gluten-free options.",
+      "tags": ["family", "dietary", "parking"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["pizz"],
+          "reference_location_any_of": ["disneyland", "anaheim"],
+          "hard_constraints_mention": [["gluten"]]
+        },
+        "fanout": {"min_tasks": 2, "tools_required": ["google_places", "google_search"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "hours-ohare-early-breakfast",
+      "category": "hours",
+      "query": "Diner near Chicago O'Hare airport that is already open before 6 AM.",
+      "tags": ["early-morning", "airport"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["diner", "restaurant", "breakfast"],
+          "reference_location_any_of": ["o'hare", "ohare", "airport"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "hours-denver-24h-gym",
+      "category": "hours",
+      "query": "24-hour gym in downtown Denver.",
+      "tags": ["24-hours", "fitness"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["gym", "fitness"],
+          "reference_location_any_of": ["denver"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "rating-capitol-hill-sushi-compare",
+      "category": "rating_review",
+      "query": "Compare the top-rated sushi restaurants in Capitol Hill, Seattle by rating and number of reviews.",
+      "tags": ["comparison", "rating", "review-count"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["commercial", "local_discovery"],
+          "category_any_of": ["sushi", "japanese"],
+          "reference_location_any_of": ["capitol hill"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 3}
+      }
+    },
+    {
+      "id": "rating-williamsburg-barber-4-5-stars",
+      "category": "rating_review",
+      "query": "Highly reviewed barber shop in Williamsburg, Brooklyn with at least 4.5 stars.",
+      "tags": ["rating-threshold", "local-service"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["barber"],
+          "reference_location_any_of": ["williamsburg"],
+          "hard_constraints_mention": [["4.5", "star", "rating"]]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "distance-times-square-walkable-coffee",
+      "category": "distance",
+      "query": "Coffee shop within walking distance of Times Square.",
+      "tags": ["walking-distance", "proximity"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "category_any_of": ["coffee", "cafe"],
+          "reference_location_any_of": ["times square"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    },
+    {
+      "id": "distance-fenway-nearest-hardware-store",
+      "category": "distance",
+      "query": "What is the nearest hardware store to Fenway Park in Boston?",
+      "tags": ["nearest", "proximity", "retail"],
+      "expected": {
+        "intent": {
+          "intent_types_include": ["local_discovery"],
+          "intent_types_exclude": ["transactional"],
+          "category_any_of": ["hardware"],
+          "reference_location_any_of": ["fenway"]
+        },
+        "fanout": {"min_tasks": 1, "tools_required": ["google_places"]},
+        "ranking": {"min_results": 1}
+      }
+    }
+  ]
+}
