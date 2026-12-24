@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import pytest
@@ -268,3 +269,49 @@ def test_cli_entry_point_is_registered() -> None:
 
     scripts = {ep.name: ep.value for ep in entry_points(group="console_scripts")}
     assert scripts.get("ai-search-journey-lab") == "ai_search_journey.cli:main"
+
+
+def test_short_error_drops_raw_api_payload() -> None:
+    from ai_search_journey.cli import short_error
+
+    raw = (
+        "Gemini Google Search grounding request failed: 429 RESOURCE_EXHAUSTED. "
+        "{'error': {'code': 429, 'message': 'You exceeded your current quota', "
+        "'details': [{'@type': 'type.googleapis.com/google.rpc.Help'}]}}"
+    )
+    assert short_error(raw) == (
+        "Gemini Google Search grounding request failed: 429 RESOURCE_EXHAUSTED"
+    )
+    assert short_error("plain message.") == "plain message"
+    assert len(short_error("x" * 500)) == 160
+
+
+def test_cli_demo_failed_step_shows_short_error_once(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from ai_search_journey.models import (
+        JourneyExecutionTrace,
+        JourneyStepTiming,
+        StepExecutionStatus,
+    )
+
+    raw = "Grounding request failed: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429}}"
+
+    async def failing_run(question: str, on_step: Any) -> JourneyResult:
+        on_step(
+            JourneyStepTiming(
+                key="search", label="Grounding", status=StepExecutionStatus.FAILED,
+                duration_seconds=2.0, error=raw,
+            ),
+            JourneyExecutionTrace(),
+        )
+        raise RuntimeError(raw)
+
+    with mock.patch("ai_search_journey.cli._missing_api_keys", return_value=[]), mock.patch(
+        "ai_search_journey.cli._run_journey", side_effect=failing_run
+    ):
+        assert main(["demo"]) == 1
+    captured = capsys.readouterr()
+    assert "{'error'" not in captured.out + captured.err
+    assert "429 RESOURCE_EXHAUSTED" in captured.out
+    assert "quota" in captured.err  # actionable hint still derived from the full error

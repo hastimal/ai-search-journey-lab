@@ -67,7 +67,8 @@ def shorten_middle(text: str, max_len: int) -> str:
 
 def _enable_windows_ansi() -> bool:
     """Turn on ANSI escape processing in the Windows console. Returns False on failure."""
-    if os.name != "nt":
+    # sys.platform (not os.name) so mypy skips this Windows-only code when checking other OSes.
+    if sys.platform != "win32":
         return True
     try:
         import ctypes

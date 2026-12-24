@@ -541,6 +541,21 @@ def _render_journey(term: Terminal, result: JourneyResult, elapsed: float) -> No
     )
 
 
+def short_error(message: str, limit: int = 160) -> str:
+    """Collapse a raw API error to one readable line (drops embedded JSON payloads).
+
+    e.g. "...request failed: 429 RESOURCE_EXHAUSTED. {'error': {...}}"
+      -> "...request failed: 429 RESOURCE_EXHAUSTED"
+    """
+    text = re.sub(r"\s+", " ", message).strip()
+    for marker in (" {", ". {", " [{"):
+        cut = text.find(marker)
+        if cut > 0:
+            text = text[:cut]
+    text = text.rstrip(" .:")
+    return text if len(text) <= limit else text[: limit - 3] + "..."
+
+
 def _journey_error_hint(message: str) -> str:
     if "503" in message or "UNAVAILABLE" in message:
         return (
@@ -598,7 +613,8 @@ def run_demo(
             detail = f"  {term.dim(step.detail)}" if step.detail else ""
             line = f"{term.ok()} {step.label} {term.dim(duration)}{detail}"
         else:
-            line = f"{term.fail()} {step.label} {term.dim(duration)}  {term.red(step.error or '')}"
+            error = short_error(step.error or "")
+            line = f"{term.fail()} {step.label} {term.dim(duration)}  {term.red(error)}"
         indent = "  " + term.dim(term.glyphs.branch) + "  " if len(printed) == 1 else "     "
         term.line(f"{indent}{line}")
 
@@ -610,9 +626,9 @@ def run_demo(
         err.warning("Interrupted.")
         return 130
     except Exception as exc:
-        message = re.sub(r"\s+", " ", str(exc))[:400]
+        raw = str(exc)
         err.line()
-        err.error(message, hint=_journey_error_hint(message))
+        err.error(short_error(raw), hint=_journey_error_hint(raw))
         return 1
 
     if as_json:
