@@ -19,6 +19,25 @@ from ai_search_journey.models import (
     JourneyStepTiming,
     ToolName,
 )
+
+# Re-exported for backwards compatibility (tests and callers import them from app).
+from ai_search_journey.presets import (
+    DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY as DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY,
+)
+from ai_search_journey.presets import DEFAULT_BALTIMORE_QUERY as DEFAULT_BALTIMORE_QUERY
+from ai_search_journey.presets import (
+    DEFAULT_BARCELONA_COFFEE_QUERY as DEFAULT_BARCELONA_COFFEE_QUERY,
+)
+from ai_search_journey.presets import DEFAULT_BARCELONA_QUERY as DEFAULT_BARCELONA_QUERY
+from ai_search_journey.presets import DEFAULT_BEACON_COFFEE_QUERY as DEFAULT_BEACON_COFFEE_QUERY
+from ai_search_journey.presets import DEFAULT_BEACON_QUERY as DEFAULT_BEACON_QUERY
+from ai_search_journey.presets import DEFAULT_COFFEE_QUERY as DEFAULT_COFFEE_QUERY
+from ai_search_journey.presets import DEFAULT_DENTIST_QUERY as DEFAULT_DENTIST_QUERY
+from ai_search_journey.presets import DEFAULT_HUDSON_VALLEY_QUERY as DEFAULT_HUDSON_VALLEY_QUERY
+from ai_search_journey.presets import DEFAULT_INDIAN_QUERY as DEFAULT_INDIAN_QUERY
+from ai_search_journey.presets import DEFAULT_PRIMARY_CARE_QUERY as DEFAULT_PRIMARY_CARE_QUERY
+from ai_search_journey.presets import DEFAULT_UOC_BARCELONA_QUERY as DEFAULT_UOC_BARCELONA_QUERY
+from ai_search_journey.presets import DEFAULT_XAVIER_QUERY as DEFAULT_XAVIER_QUERY
 from ai_search_journey.telemetry import init_telemetry
 from ai_search_journey.ui_assets import (
     render_app_title,
@@ -37,51 +56,6 @@ from ai_search_journey.ui_formatters import (
 from ai_search_journey.ui_observability import render_observability_tab
 from ai_search_journey.visibility.ui import render_visibility_tab
 from ai_search_journey.visibility.ui_v4 import render_visibility_agent_tab
-
-DEFAULT_COFFEE_QUERY = (
-    "Find a coffee shop near Geekdom San Antonio for 6 people "
-    "to work together, preferably quiet, and open after 8 PM."
-)
-
-DEFAULT_INDIAN_QUERY = (
-    "Find an Indian restaurant near Trinity University for 8 students, "
-    "open after 9 PM, with vegetarian options."
-)
-
-DEFAULT_DENTIST_QUERY = (
-    "Find three pediatric dentists near the University of Houston "
-    "for a child anxious about dental visits."
-)
-
-DEFAULT_XAVIER_QUERY = (
-    "Find a Cajun or crawfish restaurant near Xavier University of Louisiana for 6 students, "
-    "open after 8 PM. Recommend the top 3."
-)
-
-DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY = (
-    "Find three primary care practices near Johns Hopkins Hospital in Baltimore "
-    "that are open around noon. Compare distance, ratings, reviews, services, and hours, "
-    "and explain each choice with citations."
-)
-DEFAULT_PRIMARY_CARE_QUERY = DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY
-DEFAULT_BALTIMORE_QUERY = DEFAULT_BALTIMORE_PRIMARY_CARE_QUERY
-
-DEFAULT_BEACON_COFFEE_QUERY = (
-    "Find the best quiet coffee shop near Beacon, NY for six people, "
-    "with Wi\u2011Fi and group seating, open after 8 PM. "
-    "Compare the top three and recommend one."
-)
-DEFAULT_HUDSON_VALLEY_QUERY = DEFAULT_BEACON_COFFEE_QUERY
-DEFAULT_BEACON_QUERY = DEFAULT_BEACON_COFFEE_QUERY
-
-DEFAULT_BARCELONA_COFFEE_QUERY = (
-    "Find a quiet coffee shop near UOC campus in Barcelona for six people, "
-    "with Wi\u2011Fi and group seating, open after 8 PM. "
-    "Compare the top three and recommend one."
-)
-DEFAULT_BARCELONA_QUERY = DEFAULT_BARCELONA_COFFEE_QUERY
-DEFAULT_UOC_BARCELONA_QUERY = DEFAULT_BARCELONA_COFFEE_QUERY
-
 
 _endpoints_logged: bool = False
 

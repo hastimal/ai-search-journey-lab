@@ -40,25 +40,37 @@ export GOOGLE_MAPS_API_KEY="your_google_maps_api_key"
 Launch with the installed CLI (or directly via `uvx` with zero global install):
 
 ```bash
-# Print all local commands and service URLs
-ai-search-journey-lab info
-# or with uvx:
-uvx ai-search-journey-lab info
+# Check your Python, dependencies, API keys, Docker, and ports
+ai-search-journey-lab doctor
+
+# Run a sample search journey right in the terminal
+ai-search-journey-lab demo
+ai-search-journey-lab demo --list                              # see all demo presets
+ai-search-journey-lab demo -q "late-night cafe near Times Square"
 
 # Launch the Streamlit Search Journey Inspector UI (http://localhost:8502)
-ai-search-journey-lab ui
-# or with uvx:
-uvx ai-search-journey-lab ui
+ai-search-journey-lab run
+# or with uvx (zero install):
+uvx ai-search-journey-lab run
 
 # Launch the interactive Google ADK Web UI (http://127.0.0.1:8000)
 ai-search-journey-lab adk-web
+
+# Local URLs, getting-started tips, and version info
+ai-search-journey-lab info
+ai-search-journey-lab version
+
+# All commands (and `<command> --help` for each one)
+ai-search-journey-lab --help
 ```
+
+`ai-search-journey-lab ui` still works as an alias of `run`. See the [CLI guide](https://github.com/hastimal/ai-search-journey-lab/blob/main/docs/cli.md) for every command, option, and exit code.
 
 ### 2. Local Service URLs
 
 | Service | Local URL | How to Start / Notes |
 | :--- | :--- | :--- |
-| **Streamlit Journey Inspector (V1–V5)** | http://localhost:8502 | `ai-search-journey-lab ui` (or `python scripts/run_app_locally.py`) |
+| **Streamlit Journey Inspector (V1–V5)** | http://localhost:8502 | `ai-search-journey-lab run` (or `python scripts/run_app_locally.py`) |
 | **Google ADK Web UI (`root_agent`)** | http://127.0.0.1:8000 | `ai-search-journey-lab adk-web` (or `uv run adk web .`) |
 | **Grafana UI** | http://localhost:3000 | `docker compose -f docker-compose.observability.yml up -d` |
 | **Grafana AgentOps Dashboard** | http://localhost:3000/d/ai-search-journey-overview/ai-search-journey-observability-overview | Auto-provisioned V1–V4 AgentOps overview |
