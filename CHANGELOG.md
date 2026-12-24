@@ -7,6 +7,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **First-class CLI (`ai-search-journey-lab`):**
+  - New `run` command (primary way to launch the Journey Inspector; `ui` kept as an alias), `demo` command that runs a full search journey in the terminal with live step progress and a compact summary (`--list`, `-q/--question`, `--json`), and `version` command.
+  - Styled, dependency-free terminal output (welcome box, status lines, colors) that respects `NO_COLOR`/`FORCE_COLOR` and falls back to ASCII on non-Unicode output.
+  - Styled root `--help` with commands, options, and examples; unknown commands exit with code 2 and a "Did you mean …?" suggestion; API failures are reported without tracebacks and with actionable hints.
+  - `doctor` report restyled to match.
+  - Demo questions moved to the Streamlit-free `ai_search_journey.presets` module (still importable from `ai_search_journey.app`).
+  - CLI guide in `docs/cli.md`.
 - **Search Journey Evaluation Framework (`ai_search_journey.evaluation`):**
   - Versioned, machine-readable result schema (`EvaluationResult`, `EvaluationReport`, `MetricResult`, `CheckResult`) with JSON and human-readable rendering.
   - Deterministic metrics: constraint coverage, hard-constraint support, evidence coverage (incl. multi-source ratio), citation coverage, source diversity (unwraps grounding redirect URLs to publisher domains), rank movement, unsupported-claim rate, and multi-run recommendation stability.

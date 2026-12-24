@@ -362,53 +362,51 @@ def run_all_diagnostics(
 
 
 def print_diagnostic_report(results: list[DiagnosticResult]) -> int:
-    """Print formatted diagnostic summary to stdout and return exit code."""
-    colors = {
-        CheckStatus.PASS: "\033[32m",  # Green
-        CheckStatus.WARN: "\033[33m",  # Yellow
-        CheckStatus.FAIL: "\033[31m",  # Red
+    """Print a styled diagnostic summary to stdout and return the exit code (1 on failure)."""
+    from ai_search_journey.cli_style import Terminal
+
+    term = Terminal(sys.stdout)
+    markers = {
+        CheckStatus.PASS: term.ok,
+        CheckStatus.WARN: term.warn,
+        CheckStatus.FAIL: term.fail,
     }
-    reset = "\033[0m"
 
-    # Header
-    print("\nAI Search Journey Lab — Environment Diagnostics\n" + "=" * 55)
+    term.line()
+    term.heading("Environment diagnostics")
 
-    passes = 0
-    warns = 0
-    fails = 0
-
+    name_width = max((len(r.name) for r in results), default=0)
     current_category = ""
     for r in results:
         if r.category != current_category:
             current_category = r.category
-            print(f"\n[{current_category}]")
+            term.line()
+            term.line(f"  {term.dim(current_category)}")
+        term.line(f"    {markers[r.status]()} {r.name.ljust(name_width)}  {r.message}")
+        if r.remediation and r.status != CheckStatus.PASS:
+            term.line(f"      {term.dim(term.glyphs.branch)}  {term.dim(r.remediation)}")
 
-        status_tag = f"[{r.status.value}]"
-        # Colorize if stdout is a tty or standard terminal
-        if hasattr(sys.stdout, "isatty") and sys.stdout.isatty():
-            colored_tag = f"{colors[r.status]}{status_tag:<6}{reset}"
-        else:
-            colored_tag = f"{status_tag:<6}"
-
-        print(f"  {colored_tag} {r.name}: {r.message}")
-        if r.remediation:
-            print(f"         👉 Remediation: {r.remediation}")
-
-        if r.status == CheckStatus.PASS:
-            passes += 1
-        elif r.status == CheckStatus.WARN:
-            warns += 1
-        elif r.status == CheckStatus.FAIL:
-            fails += 1
-
-    print("\n" + "=" * 55)
-    print(f"Summary: {passes} passed, {warns} warnings, {fails} failures")
+    passes = sum(1 for r in results if r.status == CheckStatus.PASS)
+    warns = sum(1 for r in results if r.status == CheckStatus.WARN)
+    fails = sum(1 for r in results if r.status == CheckStatus.FAIL)
+    sep = f" {term.glyphs.sep} "
+    summary = sep.join(
+        [
+            term.green(f"{passes} passed"),
+            term.yellow(f"{warns} warnings") if warns else f"{warns} warnings",
+            term.red(f"{fails} failures") if fails else f"{fails} failures",
+        ]
+    )
+    term.line()
+    term.line(f"  {summary}")
 
     if fails > 0:
-        print("❌ Environment has critical failures that must be addressed before running.")
+        term.line(f"  {term.fail()} Environment has critical failures that must be fixed first.")
         return 1
     if warns > 0:
-        print("⚠️ Environment is functional, but optional features or keys are missing.")
+        term.line(
+            f"  {term.warn()} Environment works, but optional features or keys are missing."
+        )
         return 0
-    print("✅ Environment is fully configured and ready to run.")
+    term.line(f"  {term.ok()} Environment is fully configured and ready to run.")
     return 0
